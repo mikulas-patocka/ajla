@@ -823,10 +823,9 @@ brk:
 	]
 ]
 
-fn view_format_async(implicit w : world, implicit app : appstate, implicit as : view_async_state, self : wid, seq : int) : view_async_state
+fn view_format_async(implicit w : world, implicit as : view_async_state, self : wid, seq : int) : view_async_state
 [
 	as.w := w;
-	as.async_event_fn := widget_get_async_event_function(self);
 	as.b_size := bsize_lazy(as.file);
 	if not is_uninitialized_record(as.srch) then [
 		as.line_cache := infinite_uninitialized(line_cache_entry);
@@ -909,6 +908,7 @@ fn view_format(implicit w : world, implicit app : appstate, implicit com : widge
 
 	st.async.highlight_pos := st.highlight_pos;
 	st.async.highlight_len := st.highlight_len;
+	st.async.async_event_fn := widget_get_async_event_function(com.self);
 
 	st.async := view_format_async~spark(st.async, com.self, st.async_seq);
 	var timer := sleep~lazy(unit_value, 20000);

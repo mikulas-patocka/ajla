@@ -257,8 +257,9 @@ fn widget_send_async_event(implicit w : world, app : appstate, id : wid, wev : w
 
 fn widget_get_async_event_function(w : world, app : appstate, id : wid) : fn(ww : world, wev : wevent) : world
 [
+	var mq := app.async_mq;
 	return lambda(ww : world, wev : wevent) : world [
-		return msgqueue_send(ww, wevent, app.async_mq, id, wev);
+		return msgqueue_send(ww, wevent, mq, id, wev);
 	];
 ]
 
