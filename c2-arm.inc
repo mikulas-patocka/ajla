@@ -156,7 +156,7 @@ static bool attr_w cgen_arm_push_pop(struct codegen_context *ctx, bool pop)
 	bool need_bx = false;
 	uint32_t mc = ARM_ALWAYS;
 	mc |= pop ? ARM_POP : ARM_PUSH;
-#if defined(__thumb__) || defined(__thumb2__)
+#if defined(ARM_THUMB)
 	if (pop) {
 		if (unlikely(!cpu_test_feature(CPU_FEATURE_armv5)))
 			need_bx = true;
@@ -184,11 +184,15 @@ static bool attr_w cgen_arm_push_pop(struct codegen_context *ctx, bool pop)
 static bool attr_w cgen_call_indirect(struct codegen_context *ctx)
 {
 	uint32_t mc;
+	bool bx = false;
 	bool blx = false;
 	uint8_t reg = cget_one(ctx);
 
-#if defined(__thumb__) || defined(__thumb2__)
-	blx = true;
+#if defined(ARM_THUMB)
+	if (likely(cpu_test_feature(CPU_FEATURE_armv5)))
+		blx = true;
+	else
+		bx = true;
 #else
 	if (likely(cpu_test_feature(CPU_FEATURE_armv6)))
 		blx = true;
@@ -204,10 +208,16 @@ static bool attr_w cgen_call_indirect(struct codegen_context *ctx)
 		mc |= R_PCN;
 		cgen_four(mc);
 
-		mc = ARM_ALWAYS | ARM_MOV;
-		mc |= (uint32_t)R_PCN << 12;
-		mc |= reg;
-		cgen_four(mc);
+		if (bx) {
+			mc = ARM_ALWAYS | ARM_BX;
+			mc |= reg;
+			cgen_four(mc);
+		} else {
+			mc = ARM_ALWAYS | ARM_MOV;
+			mc |= (uint32_t)R_PCN << 12;
+			mc |= reg;
+			cgen_four(mc);
+		}
 	}
 
 	return true;

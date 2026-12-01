@@ -679,7 +679,7 @@ typedef uint16_t ushort_efficient_t;
 #define ARCH_ALPHA
 #define ARCH_NAME	"alpha"
 
-#elif (defined(__arm__) && defined(__ARM_EABI__) && (!defined(__thumb__) || defined(__thumb2__))) || defined(__aarch64__)
+#elif (defined(__arm__) && defined(__ARM_EABI__)) || defined(__aarch64__)
 
 #define ARCH_ARM
 #ifdef __aarch64__
@@ -688,6 +688,10 @@ typedef uint16_t ushort_efficient_t;
 #else
 #define ARCH_ARM32
 #define ARCH_NAME	"arm"
+#endif
+
+#if defined(__thumb__) || defined(__thumb2__)
+#define ARM_THUMB
 #endif
 
 #ifdef __ARM_ARCH
@@ -711,7 +715,7 @@ typedef uint16_t ushort_efficient_t;
 #define ARM_VERSION_UNKNOWN
 #endif
 
-#if defined(HAVE_GCC_ASSEMBLER) && defined(HAVE_ARM_ASSEMBLER) && !defined(ARCH_ARM64)
+#if defined(HAVE_GCC_ASSEMBLER) && defined(HAVE_ARM_ASSEMBLER) && (!defined(__thumb__) || defined(__thumb2__)) && !defined(ARCH_ARM64)
 #define INLINE_ASM_GCC_ARM
 #if ARM_VERSION < 8
 #define ARM_ASM_PREFIX		".cpu cortex-a15\n .fpu neon-vfpv4\n;;;;;;;;;;;;;;;;\n"
