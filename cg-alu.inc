@@ -2052,17 +2052,25 @@ do_alu: {
 			if (alu == ALU1_NOT) {
 				g(gen_2address_alu1(ctx, OP_SIZE_NATIVE, ALU1_NOT, R_SCRATCH_2, R_SCRATCH_2, 0));
 			} else {
-#if defined(ARCH_X86)
-				g(gen_2address_alu1(ctx, OP_SIZE_NATIVE, ALU1_NOT, R_SCRATCH_2, R_SCRATCH_2, 0));
-
-				g(gen_imm(ctx, -1, IMM_PURPOSE_SUB, OP_SIZE_NATIVE));
-				gen_insn(INSN_ALU, OP_SIZE_NATIVE, ALU_SBB, ALU_WRITES_FLAGS(OP_SIZE_NATIVE, ALU_SBB, false, is_imm(), ctx->const_imm));
-				gen_one(R_SCRATCH_2);
-				gen_one(R_SCRATCH_2);
-				gen_imm_offset();
+				if (
+#if defined(ARCH_ARM32)
+					ARM_T2
+#elif defined(ARCH_X86)
+					1
 #else
-				g(gen_2address_alu1(ctx, OP_SIZE_NATIVE, ALU1_NGC, R_SCRATCH_2, R_SCRATCH_2, (mode == MODE_INT)));
+					0
 #endif
+					) {
+					g(gen_2address_alu1(ctx, OP_SIZE_NATIVE, ALU1_NOT, R_SCRATCH_2, R_SCRATCH_2, 0));
+
+					g(gen_imm(ctx, -1, IMM_PURPOSE_SUB, OP_SIZE_NATIVE));
+					gen_insn(INSN_ALU, OP_SIZE_NATIVE, ALU_SBB, 3);
+					gen_one(R_SCRATCH_2);
+					gen_one(R_SCRATCH_2);
+					gen_imm_offset();
+				} else {
+					g(gen_2address_alu1(ctx, OP_SIZE_NATIVE, ALU1_NGC, R_SCRATCH_2, R_SCRATCH_2, (mode == MODE_INT)));
+				}
 			}
 			if (mode == MODE_INT) {
 				gen_insn(INSN_JMP_COND, OP_SIZE_NATIVE, COND_O, 0);

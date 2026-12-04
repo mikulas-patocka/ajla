@@ -1240,6 +1240,11 @@ static inline bool slot_is_register(struct codegen_context *ctx, frame_t slot)
 #endif
 
 
+#ifndef CODE_BIAS
+#define CODE_BIAS			0
+#endif
+
+
 #ifndef SUPPORTED_FP_CVT
 #define SUPPORTED_FP_CVT(f, t)		((SUPPORTED_FP >> (f)) & (SUPPORTED_FP >> (t)) & 1)
 #endif
@@ -2684,11 +2689,11 @@ static bool attr_w codegen_map(struct codegen_context *ctx)
 		else
 			entry = cast_ptr(char *, ptr) + entry_pos;
 		/*debug("entry_pos: %s, %u: %zx (%x)", da(ctx->fn,function)->function_name, i, entry_pos, ctx->entries[i].test_and_entry_label);*/
-		da(ctx->codegen,codegen)->unoptimized_code[i] = entry;
+		da(ctx->codegen,codegen)->unoptimized_code[i] = entry + CODE_BIAS;
 		da(ctx->codegen,codegen)->n_entries++;
 	}
 	da(ctx->codegen,codegen)->unoptimized_code_base = ptr;
-	da(ctx->codegen,codegen)->unoptimized_code_entry = cast_ptr(uint8_t *, ptr) + (ctx->pc_relative_addressing ? da(ctx->fn,function)->real_size : 0);
+	da(ctx->codegen,codegen)->unoptimized_code_entry = cast_ptr(uint8_t *, ptr) + (ctx->pc_relative_addressing ? da(ctx->fn,function)->real_size : 0) + CODE_BIAS;
 	da(ctx->codegen,codegen)->unoptimized_code_size = ctx->mcode_size;
 
 	return true;
@@ -3088,7 +3093,7 @@ generated:
 	cb->stub[2] = 0;
 	cb->fn = cb->stub;
 #else
-	cb->fn = cb->code;
+	cb->fn = cast_ptr(char *, cb->code) + CODE_BIAS;
 #endif
 	done_ctx(ctx);
 	return true;

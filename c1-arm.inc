@@ -19,7 +19,14 @@
 #define OP_SIZE_NATIVE			OP_SIZE_4
 #define OP_SIZE_ADDRESS			OP_SIZE_4
 
-#define JMP_LIMIT			JMP_SHORTEST
+#if static_test_armv5
+#define ARM_T2				(cpu_test_feature(CPU_FEATURE_armv6t2))
+#else
+#define ARM_T2				false
+#endif
+#define CODE_BIAS			ARM_T2
+
+#define JMP_LIMIT			(!ARM_T2 ? JMP_SHORTEST : JMP_EXTRA_LONG)
 
 #ifndef __ARM_FEATURE_UNALIGNED
 #define UNALIGNED_TRAP			1
@@ -213,10 +220,30 @@ static const uint8_t fp_volatile[] = { FSR_6, FSR_7, FSR_8, FSR_9, FSR_10, FSR_1
 static int gen_imm12(uint32_t c)
 {
 	int rot;
-	for (rot = 0; rot < 32; rot += 2) {
-		uint32_t val = c << rot | c >> (-rot & 31);
-		if (val < 0x100)
-			return val | (rot << 7);
+	if (!ARM_T2) {
+		for (rot = 0; rot < 32; rot += 2) {
+			uint32_t val = c << rot | c >> (-rot & 31);
+			if (val < 0x100)
+				return val | (rot << 7);
+		}
+	} else {
+		uint8_t b0 = c;
+		uint8_t b1 = c >> 8;
+		uint8_t b2 = c >> 16;
+		uint8_t b3 = c >> 24;
+		if (c < 0x100)
+			return c;
+		if (b0 == b2 && !b1 && !b3)
+			return 0x100 | b0;
+		if (b1 == b3 && !b0 && !b2)
+			return 0x200 | b1;
+		if (b0 == b1 && b1 == b2 && b2 == b3)
+			return 0x300 | b0;
+		for (rot = 8; rot < 32; rot++) {
+			uint32_t val = c << rot | c >> (-rot & 31);
+			if (val >= 0x80 && val < 0x100)
+				return (val & 0x7f) | (rot << 7);
+		}
 	}
 	return -1;
 }
@@ -277,35 +304,64 @@ static bool attr_w gen_address(struct codegen_context *ctx, unsigned base, int64
 	ctx->base_reg = base;
 	ctx->offset_imm = imm;
 	ctx->offset_reg = false;
-	switch (purpose) {
-		case IMM_PURPOSE_LDR_OFFSET:
-		case IMM_PURPOSE_STR_OFFSET:
-		case IMM_PURPOSE_MVI_CLI_OFFSET:
-			if (size == OP_SIZE_2) {
+	if (!ARM_T2) {
+		switch (purpose) {
+			case IMM_PURPOSE_LDR_OFFSET:
+			case IMM_PURPOSE_STR_OFFSET:
+			case IMM_PURPOSE_MVI_CLI_OFFSET:
+				if (size == OP_SIZE_2) {
+					if (imm >= -255 && imm <= 255)
+						return true;
+				} else {
+					if (imm >= -4095 && imm <= 4095)
+						return true;
+				}
+				break;
+			case IMM_PURPOSE_LDR_SX_OFFSET:
+			case IMM_PURPOSE_LDP_STP_OFFSET:
 				if (imm >= -255 && imm <= 255)
 					return true;
-			} else {
-				if (imm >= -4095 && imm <= 4095)
+				break;
+			case IMM_PURPOSE_VLDR_VSTR_OFFSET:
+				if (size < OP_SIZE_4 && imm != 0)
+					break;
+				if (unlikely((imm & 3) != 0))
+					break;
+				if (imm >= -1023 && imm <= 1023)
 					return true;
-			}
-			break;
-		case IMM_PURPOSE_LDR_SX_OFFSET:
-		case IMM_PURPOSE_LDP_STP_OFFSET:
-			if (imm >= -255 && imm <= 255)
-				return true;
-			break;
-		case IMM_PURPOSE_VLDR_VSTR_OFFSET:
-			if (size < OP_SIZE_4 && imm != 0)
 				break;
-			if (unlikely((imm & 3) != 0))
+			default:
+				internal(file_line, "gen_address: invalid purpose %d", purpose);
+		}
+	} else {
+		switch (purpose) {
+			case IMM_PURPOSE_LDR_OFFSET:
+			case IMM_PURPOSE_STR_OFFSET:
+			case IMM_PURPOSE_MVI_CLI_OFFSET:
+			case IMM_PURPOSE_LDR_SX_OFFSET:
+				if (imm >= -255 && imm <= 4095)
+					return true;
 				break;
-			if (imm >= -1023 && imm <= 1023)
-				return true;
-			break;
-		default:
-			internal(file_line, "gen_address: invalid purpose %d", purpose);
+			case IMM_PURPOSE_LDP_STP_OFFSET:
+				if (unlikely((imm & 3) != 0))
+					break;
+				if (imm >= -1023 && imm <= 1023)
+					return true;
+				break;
+			case IMM_PURPOSE_VLDR_VSTR_OFFSET:
+				if (size < OP_SIZE_4 && imm != 0)
+					break;
+				if (unlikely((imm & 3) != 0))
+					break;
+				if (imm >= -1023 && imm <= 1023)
+					return true;
+				break;
+			default:
+				internal(file_line, "gen_address: invalid purpose %d", purpose);
+		}
 	}
-	if (purpose == IMM_PURPOSE_VLDR_VSTR_OFFSET) {
+	if (purpose == IMM_PURPOSE_VLDR_VSTR_OFFSET ||
+	   (purpose == IMM_PURPOSE_LDP_STP_OFFSET && ARM_T2)) {
 		if (gen_imm12(imm) >= 0) {
 			gen_insn(INSN_ALU, OP_SIZE_ADDRESS, ALU_ADD, 0);
 			gen_one(R_OFFSET_IMM);
