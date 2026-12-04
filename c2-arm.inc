@@ -496,7 +496,7 @@ puw0:
 				mc32 |= T2_LDR_STR_LD;
 		}
 		if (imm < 0) {
-			imm = -imm;
+			imm = -(uint64_t)imm;
 		} else {
 			mc32 |= T2_LDR_STR_U;
 		}
@@ -562,7 +562,7 @@ static bool attr_w cgen_ldr_str(struct codegen_context *ctx, bool ld, uint32_t c
 		if (!(imm >= -4095 && imm <= 4095))
 			goto invalid;
 		if (imm < 0) {
-			imm = -imm;
+			imm = -(uint64_t)imm;
 		} else {
 			mc |= ARM_LDR_STR_U;
 		}
@@ -629,7 +629,7 @@ static bool attr_w cgen_vldr_vstr(struct codegen_context *ctx, bool ld, uint32_t
 		goto invalid;
 
 	if (imm < 0) {
-		imm = -imm;
+		imm = -(uint64_t)imm;
 	} else {
 		mc |= ARM_LDR_STR_U;
 	}
@@ -1336,7 +1336,7 @@ static bool attr_w cgen_ldp_stp(struct codegen_context *ctx, bool ldr)
 			if (imm & 3 || !(imm >= -1023 && imm <= 1023))
 				goto invalid;
 			if (imm < 0) {
-				imm = -imm;
+				imm = -(uint64_t)imm;
 			} else {
 				mc |= ARM_LDR_STR_U;
 			}
@@ -1363,7 +1363,7 @@ static bool attr_w cgen_ldp_stp(struct codegen_context *ctx, bool ldr)
 		if (!(imm >= -255 && imm <= 255))
 			goto invalid;
 		if (imm < 0) {
-			imm = -imm;
+			imm = -(uint64_t)imm;
 		} else {
 			mc |= ARM_LDR_STR_U;
 		}
