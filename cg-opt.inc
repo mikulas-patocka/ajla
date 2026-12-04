@@ -2006,6 +2006,7 @@ quash_after_i:
 
 #if defined(ARCH_ARM32)
 		if (ARM_T2 && !reg_map_is_set(d1->live_after, R_FLAGS) && !insn_writes_flags(d1->insn)) {
+			uint8_t *dst, *src1, *src2;
 			if (insn_opcode(d1->insn) == INSN_MOV) {
 				uint8_t *dst = d1->start + 4;
 				uint8_t *src = dst + arg_size(*dst);
@@ -2024,9 +2025,9 @@ quash_after_i:
 			}
 			if (insn_opcode(d1->insn) == INSN_ALU) {
 				unsigned alu = insn_aux(d1->insn);
-				uint8_t *dst = d1->start + 4;
-				uint8_t *src1 = dst + arg_size(*dst);
-				uint8_t *src2 = src1 + arg_size(*src1);
+				dst = d1->start + 4;
+				src1 = dst + arg_size(*dst);
+				src2 = src1 + arg_size(*src1);
 				if ((alu == ALU_ADD || alu == ALU_SUB) && dst[0] < 8 && src1[0] < 8 && src2[0] < 8)
 					goto do_alu_flags;
 				if ((alu == ALU_ADD || alu == ALU_SUB) && dst[0] < 8 && src1[0] == dst[0] && src2[0] == ARG_IMM) {
@@ -2041,18 +2042,25 @@ quash_after_i:
 				}
 				if ((alu == ALU_AND || alu == ALU_OR || alu == ALU_XOR /*|| alu == ALU_MUL*/) && dst[0] < 8 && src1[0] == dst[0] && src2[0] < 8)
 					goto do_alu_flags;
+			}
+			if (insn_opcode(d1->insn) == INSN_ROT) {
+				dst = d1->start + 4;
+				src1 = dst + arg_size(*dst);
+				src2 = src1 + arg_size(*src1);
+				if (dst[0] < 8 && src1[0] == dst[0] && src2[0] < 8)
+					goto do_alu_flags;
+			}
 
-				if (0) {
+			if (0) {
 do_alu_flags:
-					g(prepare_new_insn(ctx));
-					gen_insn(INSN_ALU, insn_op_size(d1->insn), insn_aux(d1->insn), 3);
-					gen_stream(dst, arg_size(*dst));
-					gen_stream(src1, arg_size(*src1));
-					gen_stream(src2, arg_size(*src2));
-					g(finish_new_insn(ctx, &nd, &d1->live_before, &d1->live_after));
-					*d1 = nd;
-					goto retry;
-				}
+				g(prepare_new_insn(ctx));
+				gen_insn(insn_opcode(d1->insn), insn_op_size(d1->insn), insn_aux(d1->insn), 3);
+				gen_stream(dst, arg_size(*dst));
+				gen_stream(src1, arg_size(*src1));
+				gen_stream(src2, arg_size(*src2));
+				g(finish_new_insn(ctx, &nd, &d1->live_before, &d1->live_after));
+				*d1 = nd;
+				goto retry;
 			}
 		}
 #endif
