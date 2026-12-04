@@ -730,7 +730,7 @@ static bool attr_w cgen_mov_args(struct codegen_context *ctx, unsigned writes_fl
 		if (arg2[0] == ARG_IMM) {
 			int imm12;
 			imm = get_imm(&arg2[1]);
-			if (ARM_T2 && imm >= 0 && imm < 0x100 && arg1[0] < 8 && (writes_flags || cond != ARM_ALWAYS)) {
+			if (ARM_T2 && imm >= 0 && imm < 0x100 && arg1[0] < 8 && (!!writes_flags ^ (cond != ARM_ALWAYS))) {
 				mc16 = T1_MOV_IMM;
 				mc16 |= (uint32_t)arg1[0] << 8;
 				mc16 |= imm;
