@@ -29,6 +29,7 @@ Ajla arguments:
 	cg-ra		disable the register allocator
 	cg-optimize	disable the machine code optimizer
 	cg-traps	disable traps on architectures that use them
+	cg-thumb	disable thumb2 instruction set on arm
 --compile		compile the whole program and don't run it
 --compile-run		compile the whole program and run it
 --debug			enable all debugging options

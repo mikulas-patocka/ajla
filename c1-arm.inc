@@ -20,7 +20,7 @@
 #define OP_SIZE_ADDRESS			OP_SIZE_4
 
 #if static_test_armv5
-#define ARM_T2				(cpu_test_feature(CPU_FEATURE_armv6t2))
+#define ARM_T2				(cpu_test_feature(CPU_FEATURE_armv6t2) && !(chicken & CHICKEN_CG_THUMB))
 #else
 #define ARM_T2				false
 #endif

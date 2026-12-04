@@ -85,6 +85,8 @@ next_param:
 		chicken |= CHICKEN_CG_OPTIMIZE;
 	else if (l == 8 && !strncmp(str, "cg-traps", l))
 		chicken |= CHICKEN_CG_TRAPS;
+	else if (l == 8 && !strncmp(str, "cg-thumb", l))
+		chicken |= CHICKEN_CG_THUMB;
 	else
 		warning("invalid chicken option %.*s", (int)l, str);
 	if (str[l] == ',') {
@@ -249,6 +251,7 @@ static const char *help_strings[] = {
 	cg-ra		disable the register allocator","\
 	cg-optimize	disable the machine code optimizer","\
 	cg-traps	disable traps on architectures that use them","\
+	cg-thumb	disable thumb2 instruction set on arm","\
 --compile		compile the whole program and don't run it","\
 --compile-run		compile the whole program and run it","\
 --debug			enable all debugging options","\
