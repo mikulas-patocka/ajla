@@ -362,7 +362,7 @@ static bool attr_w gen_address(struct codegen_context *ctx, unsigned base, int64
 	}
 	if (purpose == IMM_PURPOSE_VLDR_VSTR_OFFSET ||
 	   (purpose == IMM_PURPOSE_LDP_STP_OFFSET && ARM_T2)) {
-		if (gen_imm12(imm) >= 0) {
+		if (gen_imm12(imm) >= 0 || (ARM_T2 && imm >= 0 && imm < 0x1000)) {
 			gen_insn(INSN_ALU, OP_SIZE_ADDRESS, ALU_ADD, 0);
 			gen_one(R_OFFSET_IMM);
 			gen_one(base);

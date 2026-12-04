@@ -219,7 +219,9 @@
 #define T2_B			0xf0009000U
 #define T2_MOV_IMM		0xf04f0000U
 #define T2_MVN_IMM		0xf06f0000U
+#define T2_ADD_IMM12		0xf2000000U
 #define T2_MOV_IMM16		0xf2400000U
+#define T2_SUB_IMM12		0xf2a00000U
 #define T2_MOVT			0xf2c00000U
 #define T2_LDRB_STRB_REG	0xf8000000U
 #define T2_LDRB_STRB_IMM8	0xf8000800U
@@ -943,6 +945,14 @@ static bool attr_w cgen_t2_alu_args(struct codegen_context *ctx, unsigned writes
 				mc16 = mc == T2_ALU_ADD ? T1_ADD_SP_IMM7 : T1_SUB_SP_IMM7;
 				mc16 |= imm >> 2;
 				cgen_t1(mc16);
+				return true;
+			}
+			if (!writes_flags && gen_imm12(imm) < 0 && imm >= 0 && imm < 0x1000) {
+				mc = mc == T2_ALU_ADD ? T2_ADD_IMM12 : T2_SUB_IMM12;
+				mc |= encode_t2_imm(imm);
+				mc |= (uint32_t)arg1[0] << 8;
+				mc |= (uint32_t)arg2[0] << 16;
+				cgen_t2(mc);
 				return true;
 			}
 		}
