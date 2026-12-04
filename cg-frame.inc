@@ -1662,6 +1662,16 @@ static bool attr_w gen_clear_bitmap(struct codegen_context *ctx, int64_t additio
 					g(gen_load_constant(ctx, R_SCRATCH_1, 0));
 					scratch_1_zeroed = true;
 				}
+#if defined(ARCH_ARM32)
+				if (ARM_T2) {
+					g(gen_address(ctx, dest_base, dest_offset + clear_offset, IMM_PURPOSE_LDP_STP_OFFSET, OP_SIZE_NATIVE));
+					gen_insn(INSN_STP, OP_SIZE_NATIVE, 0, 0);
+					gen_address_offset();
+					gen_one(R_SCRATCH_1);
+					gen_one(R_SCRATCH_1);
+					goto next_loop;
+				}
+#endif
 				if (!scratch_2_zeroed) {
 					g(gen_load_constant(ctx, R_SCRATCH_2, 0));
 					scratch_2_zeroed = true;
