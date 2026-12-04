@@ -2004,6 +2004,28 @@ quash_after_i:
 		}
 #endif
 
+#if defined(ARCH_ARM32)
+		if (ARM_T2 && !reg_map_is_set(d1->live_after, R_FLAGS) && !insn_writes_flags(d1->insn)) {
+			if (insn_opcode(d1->insn) == INSN_MOV) {
+				uint8_t *dst = d1->start + 4;
+				uint8_t *src = dst + arg_size(*dst);
+				if (dst[0] < 8 && src[0] == ARG_IMM) {
+					int64_t imm = get_imm(&src[1]);
+					if (imm >= 0 && imm < 0xff) {
+						g(prepare_new_insn(ctx));
+						gen_insn(INSN_MOV, insn_op_size(d1->insn), 0, 3);
+						gen_stream(dst, arg_size(*dst));
+						gen_stream(src, arg_size(*src));
+						g(finish_new_insn(ctx, &nd, &d1->live_before, &d1->live_after));
+						if (validate_insn(&nd)) {
+							*d1 = nd;
+						}
+					}
+				}
+			}
+		}
+#endif
+
 		j = i + 1;
 new_d2:
 		if (unlikely(!j) || unlikely(j >= ctx->basic_block_position))

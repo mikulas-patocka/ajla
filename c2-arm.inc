@@ -129,6 +129,7 @@
 #define T1_SUB_REG		0x1a00U
 #define T1_ADD_IMM3		0x1c00U
 #define T1_SUB_IMM3		0x1e00U
+#define T1_MOV_IMM		0x2000U
 #define T1_ADD_IMM8		0x3000U
 #define T1_AND_REG		0x4000U
 #define T1_EOR_REG		0x4040U
@@ -649,7 +650,7 @@ invalid:
 	return false;
 }
 
-static bool attr_w cgen_mov_args(struct codegen_context *ctx, uint32_t cond, unsigned size, bool sx, uint8_t *arg1, uint8_t *arg2)
+static bool attr_w cgen_mov_args(struct codegen_context *ctx, unsigned writes_flags, uint32_t cond, unsigned size, bool sx, uint8_t *arg1, uint8_t *arg2)
 {
 	int64_t imm;
 	uint32_t mc;
@@ -727,6 +728,13 @@ static bool attr_w cgen_mov_args(struct codegen_context *ctx, uint32_t cond, uns
 		if (arg2[0] == ARG_IMM) {
 			int imm12;
 			imm = get_imm(&arg2[1]);
+			if (ARM_T2 && imm >= 0 && imm < 0x100 && arg1[0] < 8 && writes_flags) {
+				mc16 = T1_MOV_IMM;
+				mc16 |= (uint32_t)arg1[0] << 8;
+				mc16 |= imm;
+				cgen_t1(mc16);
+				return true;
+			}
 			imm12 = gen_imm12(imm);
 			if (imm12 >= 0) {
 				if (!ARM_T2) {
@@ -824,12 +832,12 @@ invalid:
 	return false;
 }
 
-static bool attr_w cgen_mov(struct codegen_context *ctx, unsigned size, bool sx)
+static bool attr_w cgen_mov(struct codegen_context *ctx, unsigned size, bool sx, unsigned writes_flags)
 {
 	uint8_t *arg1 = ctx->code_position;
 	uint8_t *arg2 = arg1 + arg_size(*arg1);
 	ctx->code_position = arg2 + arg_size(*arg2);
-	g(cgen_mov_args(ctx, ARM_ALWAYS, size, sx, arg1, arg2));
+	g(cgen_mov_args(ctx, writes_flags, ARM_ALWAYS, size, sx, arg1, arg2));
 	return true;
 }
 
@@ -1283,7 +1291,7 @@ static bool attr_w cgen_cmov(struct codegen_context *ctx, unsigned size, unsigne
 	cond = jmp_cond[aux];
 	if (unlikely(cond < 0))
 		internal(file_line, "cgen_cmov: invalid condition %u", aux);
-	g(cgen_mov_args(ctx, (uint32_t)cond << 28, size, false, arg1, arg3));
+	g(cgen_mov_args(ctx, 0, (uint32_t)cond << 28, size, false, arg1, arg3));
 	return true;
 }
 
@@ -1661,7 +1669,7 @@ static bool attr_w cgen_jmp_indirect(struct codegen_context *ctx)
 	uint8_t pc = R_PCN;
 	uint8_t *arg1 = ctx->code_position;
 	ctx->code_position = arg1 + arg_size(*arg1);
-	g(cgen_mov_args(ctx, ARM_ALWAYS, OP_SIZE_ADDRESS, false, &pc, arg1));
+	g(cgen_mov_args(ctx, 0, ARM_ALWAYS, OP_SIZE_ADDRESS, false, &pc, arg1));
 	return true;
 }
 
@@ -1857,10 +1865,10 @@ static bool attr_w cgen_insn(struct codegen_context *ctx, uint32_t insn)
 			g(cgen_call_indirect(ctx));
 			return true;
 		case INSN_MOV:
-			g(cgen_mov(ctx, insn_op_size(insn), false));
+			g(cgen_mov(ctx, insn_op_size(insn), false, insn_writes_flags(insn)));
 			return true;
 		case INSN_MOVSX:
-			g(cgen_mov(ctx, insn_op_size(insn), true));
+			g(cgen_mov(ctx, insn_op_size(insn), true, insn_writes_flags(insn)));
 			return true;
 		case INSN_CMP:
 			if (unlikely(insn_op_size(insn) != OP_SIZE_NATIVE))
