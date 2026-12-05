@@ -3180,6 +3180,10 @@ static bool attr_w gen_array_load(struct codegen_context *ctx, frame_t slot_1, f
 			} else {
 				if (need_check_array_len)
 					g(gen_check_array_len_const(ctx, reg1, slot_idx, escape_label));
+				if (reg1 == R_SCRATCH_1) {
+					g(gen_mov(ctx, i_size(OP_SIZE_ADDRESS), scratch_1, reg1));
+					reg1 = scratch_1;
+				}
 				g(gen_memcpy_to_slot(ctx, slot_r, reg1, data_array_offset + (size_t)tr->size * slot_idx));
 			}
 			goto skip_slice;
