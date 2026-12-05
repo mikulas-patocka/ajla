@@ -785,12 +785,16 @@ fn assert_instruction(implicit z3w : z3_world, implicit z3ctx : z3_context, ctx 
 		gen_assert(ctx, v, var_name, str, fa);
 		return ctx;
 	]
-	if ins.opcode = P_Array_Load then [
+	if ins.opcode = P_Array_Load or ins.opcode = P_Array_Load_Const then [
 		var var1 var2 : bytes;
 		ctx, var1 := allocate_variable_block(ctx, ins.params[2], phi_node, ins.bb, fa, true);
 		if len(var1) = 0 then
 			goto ret_undefined;
-		ctx, var2 := allocate_variable_block(ctx, ins.params[3], phi_node, ins.bb, fa, false);
+		if ins.opcode = P_Array_Load then [
+			ctx, var2 := allocate_variable_block(ctx, ins.params[3], phi_node, ins.bb, fa, false);
+		] else [
+			var2 := get_z3_const(ctx, T_Integer, ins.params[3]);
+		]
 		if len(var2) = 0 then
 			goto ret_undefined;
 

@@ -3069,6 +3069,9 @@ static bool attr_w gen_array_load(struct codegen_context *ctx, frame_t slot_1, f
 	unsigned reg1, reg2;
 	bool need_check_array_len;
 
+	if (flags & OPCODE_ARRAY_INDEX_CONST)
+		slot_idx = frame_t_from_const((int32_t)slot_idx);
+
 	escape_label = alloc_escape_label(ctx);
 	if (unlikely(!escape_label))
 		return false;
@@ -3076,10 +3079,14 @@ static bool attr_w gen_array_load(struct codegen_context *ctx, frame_t slot_1, f
 	if (unlikely(t->tag == TYPE_TAG_flat_array)) {
 		const struct flat_array_definition *def = type_def(t,flat_array);
 
-		g(gen_test_2_cached(ctx, slot_1, slot_idx, escape_label));
-
-		flag_set(ctx, slot_1, false);
-		flag_set(ctx, slot_idx, false);
+		if (!frame_t_is_const(slot_idx)) {
+			g(gen_test_2_cached(ctx, slot_1, slot_idx, escape_label));
+			flag_set(ctx, slot_idx, false);
+			flag_set(ctx, slot_1, false);
+		} else {
+			g(gen_test_1_cached(ctx, slot_1, escape_label));
+			flag_set(ctx, slot_1, false);
+		}
 
 		g(gen_frame_get(ctx, OP_SIZE_INT, array_index_extension, slot_idx, R_SCRATCH_2, &reg2));
 
@@ -3092,8 +3099,10 @@ static bool attr_w gen_array_load(struct codegen_context *ctx, frame_t slot_1, f
 
 	g(gen_frame_decompress_slot(ctx, slot_1, R_SCRATCH_1, &reg1, escape_label));
 
-	g(gen_test_1_cached(ctx, slot_idx, escape_label));
-	flag_set(ctx, slot_idx, false);
+	if (!frame_t_is_const(slot_idx)) {
+		g(gen_test_1_cached(ctx, slot_idx, escape_label));
+		flag_set(ctx, slot_idx, false);
+	}
 	g(gen_frame_get(ctx, OP_SIZE_INT, array_index_extension, slot_idx, R_SCRATCH_2, &reg2));
 
 	need_check_array_len = false;

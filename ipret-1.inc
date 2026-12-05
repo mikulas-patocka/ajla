@@ -3104,11 +3104,15 @@ DEFINE_OPCODE_START(OPCODE_ARRAY_LOAD)
 	result = get_i_param(2);
 	flags = get_i_param(3);
 
-	ex = ipret_get_index(fp, ip, fp, idx, NULL, &array_index, &ptr pass_file_line);
-	if (unlikely(ex != POINTER_FOLLOW_THUNK_GO)) {
-		if (ex == POINTER_FOLLOW_THUNK_EXCEPTION)
-			goto cat(array_load_set_ptr_,ARG_MODE);
-		RELOAD_EX_POSITION(ex);
+	if (!(flags & OPCODE_ARRAY_INDEX_CONST)) {
+		ex = ipret_get_index(fp, ip, fp, idx, NULL, &array_index, &ptr pass_file_line);
+		if (unlikely(ex != POINTER_FOLLOW_THUNK_GO)) {
+			if (ex == POINTER_FOLLOW_THUNK_EXCEPTION)
+				goto cat(array_load_set_ptr_,ARG_MODE);
+			RELOAD_EX_POSITION(ex);
+		}
+	} else {
+		index_from_int(&array_index, idx);
 	}
 
 	t = frame_get_type_of_local(fp, array);
@@ -3134,7 +3138,7 @@ cat(array_restart_pointer_follow_,ARG_MODE):
 		pointer_follow(array_ptr, false, data, unlikely(flags & OPCODE_OP_FLAG_STRICT) ? PF_WAIT : PF_NOEVAL, fp, ip,
 			index_free(&array_index);
 			if (!(flags & OPCODE_OP_FLAG_STRICT)) {
-				ipret_array_load_create_thunk(fp, array, idx, result);
+				ipret_array_load_create_thunk(fp, array, idx, result, !!(flags & OPCODE_ARRAY_INDEX_CONST));
 				goto cat(array_load_end_,ARG_MODE);
 			}
 			RELOAD_EX_POSITION(ex_),

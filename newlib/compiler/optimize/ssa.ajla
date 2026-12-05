@@ -1476,6 +1476,15 @@ skip_const:
 			goto end;
 		var vgis := ins.params[2];
 		var vgii := ins.params[3];
+		var vi := ctx.variables[vgii];
+		var vi_ins := ctx.instrs[vi.defining_instr];
+		if vi_ins.opcode = P_Load_Const then [
+			var i := blob_to_int(vi_ins.params[1 .. ]);
+			// this logic is copied in frame_t_from_const
+			if i >= 0, i < #3fffffff then [
+				return create_instr(P_Array_Load_Const, ins.params[ .. 3] +< i, ins.bb), true;
+			]
+		]
 		var bgi := ins.bb;
 		var dom_set := ctx.blocks[bgi].dom;
 		while dom_set <> 0 do [
@@ -1616,25 +1625,21 @@ fn substitute_variable(ctx : context, ins : instruction) : (int, int)
 			]
 		]
 	]
-	if ins.opcode = P_Array_Load then [
-		var vgii := ins.params[3];
-		var vi := ctx.variables[vgii];
-		var vi_ins := ctx.instrs[vi.defining_instr];
+	if ins.opcode = P_Array_Load_Const then [
+		var idx := ins.params[3];
 		var vgis := ins.params[2];
 		var vs := ctx.variables[vgis];
 		var vs_ins := ctx.instrs[vs.defining_instr];
-		if vi_ins.opcode = P_Load_Const and vs_ins.opcode = P_Array_Create then [
-			var idx := blob_to_int(vi_ins.params[1 .. ]);
+		if vs_ins.opcode = P_Array_Create then [
 			if idx >= 0 and idx < vs_ins.params[1] then [
 				return ins.params[0], vs_ins.params[6 + idx * 2];
 			]
 		]
-		if vi_ins.opcode = P_Load_Const and vs_ins.opcode = P_Array_Fill then [
+		if vs_ins.opcode = P_Array_Fill then [
 			var vgll := vs_ins.params[3];
 			var vl := ctx.variables[vgll];
 			var vl_ins := ctx.instrs[vl.defining_instr];
 			if vl_ins.opcode = P_Load_Const then [
-				var idx := blob_to_int(vi_ins.params[1 .. ]);
 				var length := blob_to_int(vl_ins.params[1 .. ]);
 				if idx >= 0 and idx < length then [
 					return ins.params[0], vs_ins.params[2];
@@ -1775,6 +1780,7 @@ again:
 					bts P_Array_String
 					bts P_Array_Unicode
 					bts P_Array_Load
+					bts P_Array_Load_Const
 					bts P_Array_Len
 					bts P_Array_Len_Greater_Than
 					bts P_Array_Sub
@@ -2610,7 +2616,7 @@ in_loop2:
 				]
 				if rt = T_Undetermined then [
 					ctx.variables[vgi].must_be_data := true;
-					if instr.opcode = P_Array_Load, instr.params[2] = vgi, instr.params[1] bt bsf Flag_Escape_On_Slice then [
+					if instr.opcode = P_Array_Load or instr.opcode = P_Array_Load_Const, instr.params[2] = vgi, instr.params[1] bt bsf Flag_Escape_On_Slice then [
 						ctx.variables[vgi].must_be_array := true;
 					]
 					if instr.opcode = P_Structured_Write, instr.params[3] = vgi, instr.params[6] = Structured_Array, instr.params[8] < 0, instr.params[8] >= T_Bool then [

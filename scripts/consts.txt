@@ -53,6 +53,7 @@ P_Array_Fill		; result, (ref_flag | sparse_flag), content_var, length_var
 P_Array_String		; result, n_chars, (chars)
 P_Array_Unicode		; result, (chars)
 P_Array_Load		; scalar, Flag_Evaluate | Flag_Borrow | Flag_Index_In_Range | Flag_Escape_On_Slice, array, index
+P_Array_Load_Const	; scalar, Flag_Evaluate | Flag_Borrow | Flag_Index_In_Range | Flag_Escape_On_Slice, array, index_const
 P_Array_Len		; result, array, Flag_Evaluate
 P_Array_Len_Finite	; result, array, Flag_Evaluate
 P_Array_Len_Greater_Than	; result, array, length, (Flag_Evaluate | Flag_Fused_Bin_Jmp)

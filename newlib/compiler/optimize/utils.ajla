@@ -364,6 +364,11 @@ fn create_instr(opcode : pcode_t, params : list(pcode_t), bgi : int) : instructi
 		ins.write_set := 0 bts 0;
 		ins.borrow := 2;
 		xlen := 4;
+	] else if opcode = P_Array_Load_Const then [
+		ins.read_set := 0 bts 2;
+		ins.write_set := 0 bts 0;
+		ins.borrow := 2;
+		xlen := 4;
 	] else if opcode = P_Array_Len then [
 		ins.read_set := 0 bts 1;
 		ins.write_set := 0 bts 0;

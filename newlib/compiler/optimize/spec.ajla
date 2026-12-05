@@ -79,6 +79,7 @@ const allowed_opcodes : int64 := 0
 	bts P_Array_String
 	bts P_Array_Unicode
 	bts P_Array_Load
+	bts P_Array_Load_Const
 	bts P_Array_Len
 	bts P_Array_Len_Greater_Than
 	bts P_Array_Sub

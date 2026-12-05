@@ -883,7 +883,12 @@ fn process_array_load(ctx : context, ins : instruction) : bytes
 	]
 	var rname := ctx.variables[rv].offload_name;
 	var aname := ctx.variables[av].offload_name;
-	var iname := ctx.variables[iv].offload_name;
+	var iname : bytes;
+	if ins.opcode = P_Array_Load then
+		iname := ctx.variables[iv].offload_name;
+	else
+		iname := ntos(iv);
+
 	var ti := get_integer_type(ctx);
 	if (ins.params[1] and Flag_Index_In_Range) = 0 then [
 		output += "		if ((u"+ti+")"+iname+" >= (u"+ti+")"+aname+"_len)"+nl;
@@ -991,7 +996,7 @@ fn process_basic_block(ctx : context, bgi : int, test last : bool) : bytes
 			output += s;
 			continue;
 		]
-		if ins.opcode = P_Array_Load then [
+		if ins.opcode = P_Array_Load or ins.opcode = P_Array_Load_Const then [
 			s := process_array_load(ctx, ins);
 			if not len_greater_than(s, 0) then
 				return "";

@@ -211,6 +211,64 @@ fail_err:
 	return thunk_alloc_exception_error(err, NULL, NULL, NULL pass_file_line);
 }
 
+
+static pointer_t build_constant(frame_s *fp, const struct type *type, int32_t c)
+{
+	struct data *d;
+	ajla_error_t err;
+	union {
+#define f(n, s, u, sz, bits)						\
+		s cat(int_val_,bits);
+		for_all_int(f, for_all_empty)
+#undef f
+#define f(n, s, u, sz, bits)						\
+		s cat(sfixed_val_,bits);				\
+		u cat(ufixed_val_,bits);
+		for_all_fixed(f)
+#undef f
+		unsigned char flat[1 << (TYPE_INT_N - 1)];
+	} un;
+	if (TYPE_TAG_IS_REAL(type->tag)) {
+		uint8_t *ptr = cast_ptr(uint8_t *, get_frame(fp)->function) + c;
+		d = data_alloc_flat_mayfail(type->tag, ptr, type->size, &err pass_file_line);
+		goto allocated_d;
+	}
+	switch (type->tag) {
+#define f(n, s, u, sz, bits)						\
+		case TYPE_TAG_integer + n:				\
+			un.cat(int_val_,bits) = c;			\
+			if (unlikely(c != un.cat(int_val_,bits)))	\
+				goto do_mpint;				\
+			break;						\
+		case TYPE_TAG_fixed + 2 * n + TYPE_TAG_fixed_signed:	\
+			un.cat(sfixed_val_,bits) = c;			\
+			if (unlikely(c != un.cat(sfixed_val_,bits)))	\
+				internal(file_line, "ipret_op_build_thunk: invalid constant %ld for type %u", (long)c, type->tag);\
+			break;						\
+		case TYPE_TAG_fixed + 2 * n + TYPE_TAG_fixed_unsigned:	\
+			un.cat(ufixed_val_,bits) = c;			\
+			if (unlikely(c < 0) || unlikely((u)c != un.cat(ufixed_val_,bits)))\
+				internal(file_line, "ipret_op_build_thunk: invalid constant %ld for type %u", (long)c, type->tag);\
+			break;
+		for_all_fixed(f)
+#undef f
+		default:
+			internal(file_line, "ipret_op_build_thunk: invalid type tag %u", type->tag);
+	}
+	d = data_alloc_flat_mayfail(type->tag, un.flat, type->size, &err pass_file_line);
+allocated_d:
+	if (unlikely(!d))
+		return pointer_error(err, NULL, NULL pass_file_line);
+	return pointer_data(d);
+
+do_mpint:
+	d = data_alloc_longint_mayfail(32, &err pass_file_line);
+	if (unlikely(!d))
+		return pointer_error(err, NULL, NULL pass_file_line);
+	mpint_import_from_variable(&da(d,longint)->mp, int32_t, c);
+	return pointer_data(d);
+}
+
 static void *ipret_op_build_thunk(frame_s *fp, const code_t *ip, frame_t slot_1, frame_t slot_2, frame_t slot_3, frame_t slot_r, unsigned strict_flag)
 {
 	unsigned flags;
@@ -329,70 +387,11 @@ static void *ipret_op_build_thunk(frame_s *fp, const code_t *ip, frame_t slot_1,
 	result = build_thunk(fn_ptr, slot_3 != NO_FRAME_T ? 3 : slot_2 != NO_FRAME_T ? 2 : 1, &function_reference);
 	ipret_fill_function_reference_from_slot(function_reference, 0, fp, slot_1, false);
 	if (slot_2 != NO_FRAME_T) {
-		ajla_error_t err;
-		struct data *d;
 		const struct type *type = frame_get_type_of_local(fp, slot_1);
 		if (!frame_t_is_const(slot_2)) {
 			ipret_fill_function_reference_from_slot(function_reference, 1, fp, slot_2, false);
 		} else {
-			int32_t c = frame_t_get_const(slot_2);
-			union {
-#define f(n, s, u, sz, bits)						\
-				s cat(int_val_,bits);
-				for_all_int(f, for_all_empty)
-#undef f
-#define f(n, s, u, sz, bits)						\
-				s cat(sfixed_val_,bits);		\
-				u cat(ufixed_val_,bits);
-				for_all_fixed(f)
-#undef f
-				unsigned char flat[1 << (TYPE_INT_N - 1)];
-			} un;
-			if (TYPE_TAG_IS_REAL(type->tag)) {
-				uint8_t *ptr = cast_ptr(uint8_t *, get_frame(fp)->function) + c;
-				d = data_alloc_flat_mayfail(type->tag, ptr, type->size, &err pass_file_line);
-				goto allocated_d;
-			}
-			switch (type->tag) {
-#define f(n, s, u, sz, bits)						\
-				case TYPE_TAG_integer + n:		\
-					un.cat(int_val_,bits) = c;	\
-					if (unlikely(c != un.cat(int_val_,bits)))\
-						goto do_mpint;		\
-					break;				\
-				case TYPE_TAG_fixed + 2 * n + TYPE_TAG_fixed_signed:\
-					un.cat(sfixed_val_,bits) = c;	\
-					if (unlikely(c != un.cat(sfixed_val_,bits)))\
-						internal(file_line, "ipret_op_build_thunk: invalid constant %ld for type %u", (long)c, type->tag);\
-					break;				\
-				case TYPE_TAG_fixed + 2 * n + TYPE_TAG_fixed_unsigned:\
-					un.cat(ufixed_val_,bits) = c;	\
-					if (unlikely(c < 0) || unlikely((u)c != un.cat(ufixed_val_,bits)))\
-						internal(file_line, "ipret_op_build_thunk: invalid constant %ld for type %u", (long)c, type->tag);\
-					break;
-				for_all_fixed(f)
-#undef f
-				default:
-					internal(file_line, "ipret_op_build_thunk: invalid type tag %u", type->tag);
-			}
-			d = data_alloc_flat_mayfail(type->tag, un.flat, type->size, &err pass_file_line);
-allocated_d:
-			if (unlikely(!d)) {
-				data_fill_function_reference(function_reference, 1, pointer_error(err, NULL, NULL pass_file_line));
-			} else {
-				data_fill_function_reference(function_reference, 1, pointer_data(d));
-			}
-		}
-		if (false) {
-do_mpint:
-			d = data_alloc_longint_mayfail(32, &err pass_file_line);
-			if (unlikely(!d)) {
-				data_fill_function_reference(function_reference, 1, pointer_error(err, NULL, NULL pass_file_line));
-			} else {
-				int32_t c = frame_t_get_const(slot_2);
-				mpint_import_from_variable(&da(d,longint)->mp, int32_t, c);
-				data_fill_function_reference(function_reference, 1, pointer_data(d));
-			}
+			data_fill_function_reference(function_reference, 1, build_constant(fp, type, frame_t_get_const(slot_2)));
 		}
 	}
 	if (slot_3 != NO_FRAME_T) {
@@ -1960,7 +1959,7 @@ void * attr_hot_fastcall thunk_option_ord(frame_s *fp, frame_t slot_1, frame_t s
 }
 
 
-void attr_hot_fastcall ipret_array_load_create_thunk(frame_s *fp, frame_t array, frame_t index, frame_t result_slot)
+void attr_hot_fastcall ipret_array_load_create_thunk(frame_s *fp, frame_t array, frame_t index, frame_t result_slot, bool cnst)
 {
 	struct function_pointer *fn_ptr;
 	struct data *function_reference;
@@ -1970,7 +1969,11 @@ void attr_hot_fastcall ipret_array_load_create_thunk(frame_s *fp, frame_t array,
 
 	result = build_thunk(fn_ptr, 2, &function_reference);
 	ipret_fill_function_reference_from_slot(function_reference, 0, fp, array, false);
-	ipret_fill_function_reference_from_slot(function_reference, 1, fp, index, false);
+	if (!cnst) {
+		ipret_fill_function_reference_from_slot(function_reference, 1, fp, index, false);
+	} else {
+		data_fill_function_reference(function_reference, 1, build_constant(fp, type_get_int(INT_DEFAULT_N), (int32_t)index));
+	}
 
 	frame_set_pointer(fp, result_slot, pointer_thunk(result));
 }
