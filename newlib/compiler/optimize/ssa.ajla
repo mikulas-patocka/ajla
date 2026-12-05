@@ -1480,8 +1480,8 @@ skip_const:
 		var vi_ins := ctx.instrs[vi.defining_instr];
 		if vi_ins.opcode = P_Load_Const then [
 			var i := blob_to_int(vi_ins.params[1 .. ]);
-			// this logic is copied in frame_t_from_const
-			if i >= 0, i < #3fffffff then [
+			// max flat element size is #ff
+			if i >= 0, i < #7fffffff div #ff then [
 				return create_instr(P_Array_Load_Const, ins.params[ .. 3] +< i, ins.bb), true;
 			]
 		]

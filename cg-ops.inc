@@ -3061,6 +3061,49 @@ static bool attr_w gen_check_array_len(struct codegen_context *ctx, unsigned reg
 	return true;
 }
 
+static bool attr_w gen_check_array_len_const(struct codegen_context *ctx, unsigned reg_array, uint32_t len, uint32_t escape_label)
+{
+	size_t offset = offsetof(struct data, u_.array_flat.n_used_entries);
+#if defined(ARCH_M68K) || defined(ARCH_X86)
+	g(gen_address(ctx, reg_array, offset, IMM_PURPOSE_LDR_OFFSET, OP_SIZE_INT));
+	g(gen_imm(ctx, len, IMM_PURPOSE_CMP, OP_SIZE_INT));
+	gen_insn(INSN_CMP, OP_SIZE_INT, 0, 1);
+	gen_address_offset();
+	gen_imm_offset();
+
+	gen_insn(INSN_JMP_COND, OP_SIZE_INT, COND_BE, 0);
+	gen_label_ref(escape_label);
+	return true;
+#endif
+#if defined(ARCH_S390)
+	if (gen_check_array_len_traps()) {
+		g(gen_load_constant(ctx, R_SCRATCH_3, len));
+		g(gen_address(ctx, reg_array, offset, ARCH_PREFERS_SX(OP_SIZE_INT) ? IMM_PURPOSE_LDR_SX_OFFSET : IMM_PURPOSE_LDR_OFFSET, OP_SIZE_INT));
+		gen_insn(INSN_CMP_TRAP, OP_SIZE_INT, COND_AE, 0);
+		gen_one(R_SCRATCH_3);
+		gen_address_offset();
+		gen_label_ref(escape_label);
+		return true;
+	}
+#endif
+	g(gen_address(ctx, reg_array, offset, ARCH_PREFERS_SX(OP_SIZE_INT) ? IMM_PURPOSE_LDR_SX_OFFSET : IMM_PURPOSE_LDR_OFFSET, OP_SIZE_INT));
+	gen_insn(ARCH_PREFERS_SX(OP_SIZE_INT) ? INSN_MOVSX : INSN_MOV, OP_SIZE_INT, 0, MOV_WRITES_FLAGS(R_SCRATCH_3, ARG_ADDRESS_1));
+	gen_one(R_SCRATCH_3);
+	gen_address_offset();
+#if defined(ARCH_POWER)
+	if (gen_check_array_len_traps()) {
+		g(gen_imm(ctx, len, IMM_PURPOSE_CMP_LOGICAL, OP_SIZE_INT));
+		gen_insn(INSN_CMP_TRAP, OP_SIZE_INT, COND_BE, 0);
+		gen_one(R_SCRATCH_3);
+		gen_imm_offset();
+		gen_label_ref(escape_label);
+		return true;
+	}
+#endif
+	g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, i_size_cmp(OP_SIZE_INT), R_SCRATCH_3, len, COND_BE, escape_label, -1));
+	return true;
+}
+
 static bool attr_w gen_array_load(struct codegen_context *ctx, frame_t slot_1, frame_t slot_idx, frame_t slot_r, frame_t flags)
 {
 	const struct type *t = get_type_of_local(ctx, slot_1);
@@ -3068,9 +3111,7 @@ static bool attr_w gen_array_load(struct codegen_context *ctx, frame_t slot_1, f
 	uint32_t escape_label;
 	unsigned reg1, reg2;
 	bool need_check_array_len;
-
-	if (flags & OPCODE_ARRAY_INDEX_CONST)
-		slot_idx = frame_t_from_const((int32_t)slot_idx);
+	unsigned scratch_1;
 
 	escape_label = alloc_escape_label(ctx);
 	if (unlikely(!escape_label))
@@ -3079,38 +3120,48 @@ static bool attr_w gen_array_load(struct codegen_context *ctx, frame_t slot_1, f
 	if (unlikely(t->tag == TYPE_TAG_flat_array)) {
 		const struct flat_array_definition *def = type_def(t,flat_array);
 
-		if (!frame_t_is_const(slot_idx)) {
+		if (!(flags & OPCODE_ARRAY_INDEX_CONST)) {
 			g(gen_test_2_cached(ctx, slot_1, slot_idx, escape_label));
 			flag_set(ctx, slot_idx, false);
 			flag_set(ctx, slot_1, false);
+			g(gen_frame_get(ctx, OP_SIZE_INT, array_index_extension, slot_idx, R_SCRATCH_2, &reg2));
+			if (!(flags & OPCODE_ARRAY_INDEX_IN_RANGE))
+				g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, OP_SIZE_INT, reg2, def->n_elements, COND_AE, escape_label, -1));
+			g(gen_scaled_array_load(ctx, R_FRAME, reg2, (size_t)slot_1 * slot_size, slot_r));
 		} else {
 			g(gen_test_1_cached(ctx, slot_1, escape_label));
 			flag_set(ctx, slot_1, false);
+			if (unlikely(slot_idx >= def->n_elements)) {
+				gen_insn(INSN_JMP, 0, 0, 0);
+				gen_label_ref(escape_label);
+				return true;
+			}
+			g(gen_memcpy_to_slot(ctx, slot_r, R_FRAME, (size_t)slot_1 * slot_size + (size_t)tr->size * slot_idx));
 		}
 
-		g(gen_frame_get(ctx, OP_SIZE_INT, array_index_extension, slot_idx, R_SCRATCH_2, &reg2));
-
-		if (!(flags & OPCODE_ARRAY_INDEX_IN_RANGE))
-			g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, OP_SIZE_INT, reg2, def->n_elements, COND_AE, escape_label, -1));
-
-		g(gen_scaled_array_load(ctx, R_FRAME, reg2, (size_t)slot_1 * slot_size, slot_r));
 		return true;
 	}
 
 	g(gen_frame_decompress_slot(ctx, slot_1, R_SCRATCH_1, &reg1, escape_label));
 
-	if (!frame_t_is_const(slot_idx)) {
+	if (!(flags & OPCODE_ARRAY_INDEX_CONST)) {
 		g(gen_test_1_cached(ctx, slot_idx, escape_label));
 		flag_set(ctx, slot_idx, false);
+		g(gen_frame_get(ctx, OP_SIZE_INT, array_index_extension, slot_idx, R_SCRATCH_2, &reg2));
+		scratch_1 = R_SCRATCH_1;
+	} else {
+		scratch_1 = R_SCRATCH_2;
 	}
-	g(gen_frame_get(ctx, OP_SIZE_INT, array_index_extension, slot_idx, R_SCRATCH_2, &reg2));
 
 	need_check_array_len = false;
 	if (!(flags & OPCODE_ARRAY_INDEX_IN_RANGE)) {
-		if (gen_check_array_len_traps())
+		if (gen_check_array_len_traps()) {
 			need_check_array_len = true;
-		else
+		} else if (!(flags & OPCODE_ARRAY_INDEX_CONST)) {
 			g(gen_check_array_len(ctx, reg1, false, reg2, COND_AE, true, escape_label));
+		} else {
+			g(gen_check_array_len_const(ctx, reg1, slot_idx, escape_label));
+		}
 	}
 
 	if (TYPE_IS_FLAT(tr)) {
@@ -3122,34 +3173,44 @@ static bool attr_w gen_array_load(struct codegen_context *ctx, frame_t slot_1, f
 		if (flags & OPCODE_ARRAY_ESCAPE_ON_SLICE) {
 			if (da(ctx->fn,function)->local_variables_flags[slot_1].must_be_data < 2)
 				g(gen_compare_ptr_tag(ctx, reg1, DATA_TAG_array_flat, COND_NE, escape_label, R_SCRATCH_4, false, false));
-			if (need_check_array_len)
-				g(gen_check_array_len(ctx, reg1, false, reg2, COND_AE, true, escape_label));
-			g(gen_scaled_array_load(ctx, reg1, reg2, data_array_offset, slot_r));
+			if (!(flags & OPCODE_ARRAY_INDEX_CONST)) {
+				if (need_check_array_len)
+					g(gen_check_array_len(ctx, reg1, false, reg2, COND_AE, true, escape_label));
+				g(gen_scaled_array_load(ctx, reg1, reg2, data_array_offset, slot_r));
+			} else {
+				if (need_check_array_len)
+					g(gen_check_array_len_const(ctx, reg1, slot_idx, escape_label));
+				g(gen_memcpy_to_slot(ctx, slot_r, reg1, data_array_offset + (size_t)tr->size * slot_idx));
+			}
 			goto skip_slice;
 		}
 
 		if (!(ARCH_HAS_CMOV & 0x1f))
-			g(gen_mov(ctx, i_size(OP_SIZE_ADDRESS), R_SCRATCH_1, reg1));
+			g(gen_mov(ctx, i_size(OP_SIZE_ADDRESS), scratch_1, reg1));
 
 		g(gen_compare_ptr_tag(ctx, reg1, DATA_TAG_array_slice, COND_A, escape_label, R_SCRATCH_4, subtract, ARCH_HAS_FLAGS));
-		if (need_check_array_len)
-			g(gen_check_array_len(ctx, reg1, false, reg2, COND_AE, true, escape_label));
+		if (need_check_array_len) {
+			if (!(flags & OPCODE_ARRAY_INDEX_CONST))
+				g(gen_check_array_len(ctx, reg1, false, reg2, COND_AE, true, escape_label));
+			else
+				g(gen_check_array_len_const(ctx, reg1, slot_idx, escape_label));
+		}
 		if (ARCH_HAS_CMOV & 0x10) {		/* fused cmp-cmov */
-			g(gen_mov(ctx, i_size(OP_SIZE_ADDRESS), R_SCRATCH_1, reg1));
-			g(gen_address(ctx, R_SCRATCH_1, offsetof(struct data, u_.array_slice.flat_data_minus_data_array_offset), IMM_PURPOSE_LDR_OFFSET, OP_SIZE_ADDRESS));
+			g(gen_mov(ctx, i_size(OP_SIZE_ADDRESS), scratch_1, reg1));
+			g(gen_address(ctx, scratch_1, offsetof(struct data, u_.array_slice.flat_data_minus_data_array_offset), IMM_PURPOSE_LDR_OFFSET, OP_SIZE_ADDRESS));
 			gen_insn(INSN_CMP_CMOV, OP_SIZE_ADDRESS, COND_E, 0);
-			gen_one(R_SCRATCH_1);
-			gen_one(R_SCRATCH_1);
+			gen_one(scratch_1);
+			gen_one(scratch_1);
 			gen_address_offset();
 			gen_one(R_SCRATCH_4);
 			gen_one(ARG_IMM);
 			gen_eight(DATA_TAG_array_slice);
 		} else if (ARCH_HAS_CMOV & 0x4) {	/* 2-address memory */
-			g(gen_mov(ctx, i_size(OP_SIZE_ADDRESS), R_SCRATCH_1, reg1));
+			g(gen_mov(ctx, i_size(OP_SIZE_ADDRESS), scratch_1, reg1));
 			g(gen_address(ctx, reg1, offsetof(struct data, u_.array_slice.flat_data_minus_data_array_offset), IMM_PURPOSE_LDR_OFFSET, OP_SIZE_ADDRESS));
 			gen_insn(INSN_CMOV, OP_SIZE_ADDRESS, COND_E, 0);
-			gen_one(R_SCRATCH_1);
-			gen_one(R_SCRATCH_1);
+			gen_one(scratch_1);
+			gen_one(scratch_1);
 			gen_address_offset();
 		} else if (ARCH_HAS_CMOV & 0x2) {	/* 3-address register */
 			g(gen_address(ctx, reg1, offsetof(struct data, u_.array_slice.flat_data_minus_data_array_offset), IMM_PURPOSE_LDR_OFFSET, OP_SIZE_ADDRESS));
@@ -3158,23 +3219,23 @@ static bool attr_w gen_array_load(struct codegen_context *ctx, frame_t slot_1, f
 			gen_address_offset();
 
 			gen_insn(INSN_CMOV, i_size(OP_SIZE_ADDRESS), COND_E, 0);
-			gen_one(R_SCRATCH_1);
+			gen_one(scratch_1);
 			gen_one(reg1);
 			gen_one(R_SCRATCH_3);
 		} else if (ARCH_HAS_CMOV & 0x1) {	/* 2-address register */
-			g(gen_mov(ctx, i_size(OP_SIZE_ADDRESS), R_SCRATCH_1, reg1));
-			g(gen_address(ctx, R_SCRATCH_1, offsetof(struct data, u_.array_slice.flat_data_minus_data_array_offset), IMM_PURPOSE_LDR_OFFSET, OP_SIZE_ADDRESS));
+			g(gen_mov(ctx, i_size(OP_SIZE_ADDRESS), scratch_1, reg1));
+			g(gen_address(ctx, scratch_1, offsetof(struct data, u_.array_slice.flat_data_minus_data_array_offset), IMM_PURPOSE_LDR_OFFSET, OP_SIZE_ADDRESS));
 			gen_insn(INSN_MOV, OP_SIZE_ADDRESS, 0, MOV_WRITES_FLAGS(R_SCRATCH_3, ARG_ADDRESS_1));
 			gen_one(R_SCRATCH_3);
 			gen_address_offset();
 
 			gen_insn(INSN_CMOV, i_size(OP_SIZE_ADDRESS), COND_E, 0);
-			gen_one(R_SCRATCH_1);
-			gen_one(R_SCRATCH_1);
+			gen_one(scratch_1);
+			gen_one(scratch_1);
 			gen_one(R_SCRATCH_3);
 		} else if (ARCH_HAS_CMOV & 0x8) {	/* register-dependent */
-			g(gen_mov(ctx, i_size(OP_SIZE_ADDRESS), R_SCRATCH_1, reg1));
-			g(gen_address(ctx, R_SCRATCH_1, offsetof(struct data, u_.array_slice.flat_data_minus_data_array_offset), IMM_PURPOSE_LDR_OFFSET, OP_SIZE_ADDRESS));
+			g(gen_mov(ctx, i_size(OP_SIZE_ADDRESS), scratch_1, reg1));
+			g(gen_address(ctx, scratch_1, offsetof(struct data, u_.array_slice.flat_data_minus_data_array_offset), IMM_PURPOSE_LDR_OFFSET, OP_SIZE_ADDRESS));
 			gen_insn(INSN_MOV, OP_SIZE_ADDRESS, 0, MOV_WRITES_FLAGS(R_SCRATCH_3, ARG_ADDRESS_1));
 			gen_one(R_SCRATCH_3);
 			gen_address_offset();
@@ -3187,8 +3248,8 @@ static bool attr_w gen_array_load(struct codegen_context *ctx, frame_t slot_1, f
 				gen_imm_offset();
 
 				gen_insn(INSN_MOVR, OP_SIZE_NATIVE, COND_NE, 0);
-				gen_one(R_SCRATCH_1);
-				gen_one(R_SCRATCH_1);
+				gen_one(scratch_1);
+				gen_one(scratch_1);
 				gen_one(R_CMP_RESULT);
 				gen_one(R_SCRATCH_3);
 #else
@@ -3196,8 +3257,8 @@ static bool attr_w gen_array_load(struct codegen_context *ctx, frame_t slot_1, f
 #endif
 			} else {
 				gen_insn(INSN_MOVR, OP_SIZE_NATIVE, COND_E, 0);
-				gen_one(R_SCRATCH_1);
-				gen_one(R_SCRATCH_1);
+				gen_one(scratch_1);
+				gen_one(scratch_1);
 				gen_one(R_SCRATCH_4);
 				gen_one(R_SCRATCH_3);
 			}
@@ -3227,13 +3288,16 @@ static bool attr_w gen_array_load(struct codegen_context *ctx, frame_t slot_1, f
 			}
 
 			g(gen_address(ctx, reg1, offsetof(struct data, u_.array_slice.flat_data_minus_data_array_offset), IMM_PURPOSE_LDR_OFFSET, OP_SIZE_ADDRESS));
-			gen_insn(INSN_MOV, OP_SIZE_ADDRESS, 0, MOV_WRITES_FLAGS(R_SCRATCH_1, ARG_ADDRESS_1));
-			gen_one(R_SCRATCH_1);
+			gen_insn(INSN_MOV, OP_SIZE_ADDRESS, 0, MOV_WRITES_FLAGS(scratch_1, ARG_ADDRESS_1));
+			gen_one(scratch_1);
 			gen_address_offset();
 
 			gen_label(label);
 		}
-		g(gen_scaled_array_load(ctx, R_SCRATCH_1, reg2, data_array_offset, slot_r));
+		if (!(flags & OPCODE_ARRAY_INDEX_CONST))
+			g(gen_scaled_array_load(ctx, scratch_1, reg2, data_array_offset, slot_r));
+		else
+			g(gen_memcpy_to_slot(ctx, slot_r, scratch_1, data_array_offset + (size_t)tr->size * slot_idx));
 skip_slice:
 		flag_set(ctx, slot_r, false);
 		return true;
@@ -3246,17 +3310,30 @@ skip_slice:
 
 		g(gen_compare_ptr_tag(ctx, reg1, DATA_TAG_array_pointers, COND_NE, escape_label, R_SCRATCH_3, false, false));
 
-		if (need_check_array_len)
-			g(gen_check_array_len(ctx, reg1, false, reg2, COND_AE, true, escape_label));
+		if (need_check_array_len) {
+			if (!(flags & OPCODE_ARRAY_INDEX_CONST))
+				g(gen_check_array_len(ctx, reg1, false, reg2, COND_AE, true, escape_label));
+			else
+				g(gen_check_array_len_const(ctx, reg1, slot_idx, escape_label));
+		}
 
 		g(gen_address(ctx, reg1, offsetof(struct data, u_.array_pointers.pointer), IMM_PURPOSE_LDR_OFFSET, OP_SIZE_ADDRESS));
 		gen_insn(INSN_MOV, OP_SIZE_ADDRESS, 0, MOV_WRITES_FLAGS(R_SAVED_1, ARG_ADDRESS_1));
 		gen_one(R_SAVED_1);
 		gen_address_offset();
 
+		if (flags & OPCODE_ARRAY_INDEX_CONST) {
+			g(gen_address(ctx, R_SAVED_1, (size_t)slot_idx << OP_SIZE_SLOT, ARCH_PREFERS_SX(OP_SIZE_SLOT) ? IMM_PURPOSE_LDR_SX_OFFSET : IMM_PURPOSE_LDR_OFFSET, OP_SIZE_SLOT));
+			gen_insn(ARCH_PREFERS_SX(OP_SIZE_SLOT) ? INSN_MOVSX : INSN_MOV, OP_SIZE_SLOT, 0, MOV_WRITES_FLAGS(scratch_1, ARG_ADDRESS_1));
+			gen_one(scratch_1);
+			gen_address_offset();
+
+			goto scaled_load_done;
+		}
+
 		if (ARCH_HAS_2REG_M(false, false, OP_SIZE_SLOT, OP_SIZE_SLOT, 0)) {
-			gen_insn(INSN_MOV, OP_SIZE_SLOT, 0, MOV_WRITES_FLAGS(R_SCRATCH_1, ARG_ADDRESS_2 + OP_SIZE_SLOT));
-			gen_one(R_SCRATCH_1);
+			gen_insn(INSN_MOV, OP_SIZE_SLOT, 0, MOV_WRITES_FLAGS(scratch_1, ARG_ADDRESS_2 + OP_SIZE_SLOT));
+			gen_one(scratch_1);
 			gen_one(ARG_ADDRESS_2 + OP_SIZE_SLOT);
 			gen_one(R_SAVED_1);
 			gen_one(reg2);
@@ -3273,8 +3350,8 @@ skip_slice:
 			gen_one(reg2);
 			gen_one(R_SAVED_1);
 
-			gen_insn(ARCH_PREFERS_SX(OP_SIZE_SLOT) ? INSN_MOVSX : INSN_MOV, OP_SIZE_SLOT, 0, MOV_WRITES_FLAGS(R_SCRATCH_1, ARG_ADDRESS_1));
-			gen_one(R_SCRATCH_1);
+			gen_insn(ARCH_PREFERS_SX(OP_SIZE_SLOT) ? INSN_MOVSX : INSN_MOV, OP_SIZE_SLOT, 0, MOV_WRITES_FLAGS(scratch_1, ARG_ADDRESS_1));
+			gen_one(scratch_1);
 			gen_one(ARG_ADDRESS_1);
 			gen_one(R_SCRATCH_2);
 			gen_eight(0);
@@ -3285,8 +3362,8 @@ skip_slice:
 		if (ARCH_HAS_2REG_M(false, false, OP_SIZE_SLOT, 0, 0)) {
 			g(gen_3address_rot_imm(ctx, OP_SIZE_ADDRESS, ROT_SHL, R_SCRATCH_2, reg2, OP_SIZE_SLOT, 0));
 
-			gen_insn(INSN_MOV, OP_SIZE_SLOT, 0, MOV_WRITES_FLAGS(R_SCRATCH_1, ARG_ADDRESS_2));
-			gen_one(R_SCRATCH_1);
+			gen_insn(INSN_MOV, OP_SIZE_SLOT, 0, MOV_WRITES_FLAGS(scratch_1, ARG_ADDRESS_2));
+			gen_one(scratch_1);
 			gen_one(ARG_ADDRESS_2);
 			gen_one(R_SAVED_1);
 			gen_one(R_SCRATCH_2);
@@ -3300,11 +3377,11 @@ skip_slice:
 		g(gen_3address_alu(ctx, OP_SIZE_ADDRESS, ALU_ADD, R_SCRATCH_2, R_SCRATCH_2, R_SAVED_1, 0));
 
 		g(gen_address(ctx, R_SCRATCH_2, 0, ARCH_PREFERS_SX(OP_SIZE_SLOT) ? IMM_PURPOSE_LDR_SX_OFFSET : IMM_PURPOSE_LDR_OFFSET, OP_SIZE_SLOT));
-		gen_insn(ARCH_PREFERS_SX(OP_SIZE_SLOT) ? INSN_MOVSX : INSN_MOV, OP_SIZE_SLOT, 0, MOV_WRITES_FLAGS(R_SCRATCH_1, ARG_ADDRESS_1));
-		gen_one(R_SCRATCH_1);
+		gen_insn(ARCH_PREFERS_SX(OP_SIZE_SLOT) ? INSN_MOVSX : INSN_MOV, OP_SIZE_SLOT, 0, MOV_WRITES_FLAGS(scratch_1, ARG_ADDRESS_1));
+		gen_one(scratch_1);
 		gen_address_offset();
 scaled_load_done:
-		g(gen_frame_set_pointer_2(ctx, slot_r, R_SCRATCH_1, flags, escape_label));
+		g(gen_frame_set_pointer_2(ctx, slot_r, scratch_1, flags, escape_label));
 		return true;
 	}
 }

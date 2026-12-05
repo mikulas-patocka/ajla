@@ -3432,17 +3432,17 @@ static bool pcode_generate_instructions(struct build_function_context *ctx)
 				tr = get_var_type(ctx, res);
 				t1 = get_var_type(ctx, a1);
 				if (instr == P_Array_Load)
-					t2 = get_var_type(ctx, a2);
+					a2 = get_var_type(ctx, a2)->slot;
 				if (TYPE_IS_FLAT(tr->type))
 					flags &= ~Flag_Borrow;
 				am = INIT_ARG_MODE;
 				get_arg_mode(am, tr->slot);
 				get_arg_mode(am, t1->slot);
-				get_arg_mode(am, instr == P_Array_Load ? t2->slot : (frame_t)a2);
+				get_arg_mode(am, (frame_t)a2);
 				code = OPCODE_ARRAY_LOAD;
 				code += am * OPCODE_MODE_MULT;
 				gen_code(code);
-				gen_am_two(am, t1->slot, instr == P_Array_Load ? t2->slot : (frame_t)a2);
+				gen_am_two(am, t1->slot, (frame_t)a2);
 				gen_am_two(am, tr->slot,
 					(flags & Flag_Evaluate ? OPCODE_OP_FLAG_STRICT : 0) |
 					(flags & Flag_Borrow ? OPCODE_STRUCT_MAY_BORROW : 0) |

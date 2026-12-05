@@ -27,6 +27,8 @@
 #define		POWER_TRAP_SB		0x02000000U
 
 
+#define POWER_TDI		0x08000000U
+#define POWER_TWI		0x0c000000U
 #define POWER_VSEL		0x1000002aU
 #define POWER_MULLI		0x1c000000U
 #define POWER_SUBFIC		0x20000000U
@@ -902,16 +904,25 @@ invl:
 static bool attr_w cgen_cmp_trap(struct codegen_context *ctx, unsigned size, unsigned aux)
 {
 	uint32_t mc;
+	int64_t imm;
 	uint8_t *arg1 = ctx->code_position;
 	uint8_t *arg2 = arg1 + arg_size(*arg1);
 	ctx->code_position = arg2 + arg_size(*arg2);
-	if (unlikely(arg1[0] >= 32) || unlikely(arg2[0] >= 32) || unlikely(aux >= 0x10))
+	if (unlikely(arg1[0] >= 32) || unlikely(aux >= 0x10))
 		goto invl;
 	g(cgen_trap(ctx, cget_four(ctx)));
-	mc = size == OP_SIZE_4 ? POWER_TW : POWER_TD;
-	mc |= trap_cond[aux];
-	cgen_xform(mc, 0, arg1[0], arg2[0], false);
-	return true;
+	if (arg2[0] == ARG_IMM) {
+		imm = get_imm(&arg2[1]);
+		mc = size == OP_SIZE_4 ? POWER_TWI : POWER_TDI;
+		mc |= trap_cond[aux];
+		cgen_dform(mc, 0, arg1[0], imm);
+		return true;
+	} else if (arg2[0] < 32) {
+		mc = size == OP_SIZE_4 ? POWER_TW : POWER_TD;
+		mc |= trap_cond[aux];
+		cgen_xform(mc, 0, arg1[0], arg2[0], false);
+		return true;
+	}
 
 invl:
 	internal(file_line, "cgen_cmp_trap: invalid arguments %u, %02x, %02x, %u", size, *arg1, *arg2, aux);
