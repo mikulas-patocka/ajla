@@ -609,13 +609,13 @@ static bool attr_w gen_jump(struct codegen_context *ctx, int32_t jmp_offset, uns
 	return true;
 }
 
-static bool attr_w gen_cond_jump(struct codegen_context *ctx, frame_t slot, int32_t jmp_offset)
+static bool attr_w gen_cond_jump(struct codegen_context *ctx, frame_t slot, bool neg, int32_t jmp_offset)
 {
 	unsigned size = log_2(sizeof(ajla_flat_option_t));
 	unsigned reg;
 
 	g(gen_prepare_cond_jump(ctx, slot, false, &reg));
-	g(gen_jump(ctx, jmp_offset, size, COND_E, reg, -1U, 0));
+	g(gen_jump(ctx, jmp_offset, size, COND_E ^ neg, reg, -1U, 0));
 
 	return true;
 }

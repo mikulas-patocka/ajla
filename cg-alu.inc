@@ -16,6 +16,8 @@
  * Ajla. If not, see <https://www.gnu.org/licenses/>.
  */
 
+static bool attr_w gen_cond_jump(struct codegen_context *ctx, frame_t slot, bool neg, int32_t jmp_offset);
+
 static bool attr_w gen_jump(struct codegen_context *ctx, int32_t jmp_offset, unsigned op_size, unsigned cond, unsigned reg1, unsigned reg2, int64_t imm);
 static bool attr_w gen_copy(struct codegen_context *ctx, unsigned op_size, frame_t slot_1, frame_t slot_r);
 
@@ -4920,6 +4922,24 @@ do_bt:	{
 		*failed = true;
 		return true;
 	}
+}
+
+static bool attr_w gen_alu1_jmp(struct codegen_context *ctx, unsigned mode, unsigned op, uint32_t attr_unused label_ovf, frame_t slot_1, int32_t jmp_offset, bool attr_unused *failed)
+{
+#if 0
+	*failed = true; return true;
+#endif
+	switch (mode) {
+		case MODE_BOOL: switch (op) {
+			case OPCODE_BOOL_OP_not:		goto do_not;
+			default:				internal(file_line, "gen_alu1_jmp: unsupported bool operation %u", op);
+		}
+	}
+	internal(file_line, "gen_alu1_jmp: unsupported mode %u", mode);
+
+do_not:
+	g(gen_cond_jump(ctx, slot_1, true, jmp_offset));
+	return true;
 }
 
 static bool attr_w gen_fp_alu_jmp(struct codegen_context *ctx, unsigned real_type, unsigned op, uint32_t label_ovf, frame_t slot_1, frame_t slot_2, int32_t jmp_offset, bool *failed)

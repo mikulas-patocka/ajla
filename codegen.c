@@ -1452,6 +1452,8 @@ next_code:
 		g(gen_array_len(ctx, slot_1, slot_2, slot_r, true, offs_false));
 	} else if (mode == MODE_REAL) {
 		g(gen_fp_alu_jmp(ctx, op_size, op, escape_label, slot_1, slot_2, offs_false, failed));
+	} else if (slot_2 == NO_FRAME_T) {
+		g(gen_alu1_jmp(ctx, mode, op, escape_label, slot_1, offs_false, failed));
 	} else {
 		g(gen_alu_jmp(ctx, mode, op_size, op, escape_label, slot_1, slot_2, offs_false, failed));
 	}
@@ -1815,6 +1817,11 @@ static bool attr_w gen_function(struct codegen_context *ctx)
 				g(gen_test_1_cached(ctx, slot_1, escape_label));
 				flag_set(ctx, slot_1, false);
 				flag_set(ctx, slot_r, false);
+				if (flags & OPCODE_FLAG_FUSED) {
+					g(gen_fused_binary(ctx, MODE_BOOL, type, op, escape_label, slot_1, NO_FRAME_T, slot_r, &failed));
+					if (unlikely(!failed))
+						continue;
+				}
 				g(gen_alu1(ctx, MODE_BOOL, type, op, escape_label, slot_1, slot_r));
 				continue;
 			} else if (op == OPCODE_BOOL_OP_move || op == OPCODE_BOOL_OP_copy) {
@@ -2109,7 +2116,7 @@ take_borrowed_done:
 					return false;
 				g(gen_test_1_cached(ctx, slot_1, escape_label));
 				flag_set(ctx, slot_1, false);
-				g(gen_cond_jump(ctx, slot_1, offs_false));
+				g(gen_cond_jump(ctx, slot_1, false, offs_false));
 				continue;
 			}
 			case OPCODE_LABEL: {
