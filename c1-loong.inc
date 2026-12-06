@@ -159,7 +159,7 @@
 
 #define R_OFFSET_IMM	R_T0
 #define R_CONST_IMM	R_T1
-#define R_CMP_RESULT	R_T2
+#define R_CMP_RESULT	R_T1
 
 #define FR_SCRATCH_1	R_FA0
 #define FR_SCRATCH_2	R_FA1
@@ -183,7 +183,7 @@ static const uint8_t regs_saved[] = {
 	R_S4,
 #endif
 	R_S5, R_S6, R_S7, R_S8, R_FP };
-static const uint8_t regs_volatile[] = { R_LR, R_A3, R_A7, R_T3, R_T4, R_T5, R_T6, R_T7, R_T8 };
+static const uint8_t regs_volatile[] = { R_LR, R_A3, R_A7, R_T2, R_T3, R_T4, R_T5, R_T6, R_T7, R_T8 };
 static const uint8_t fp_saved[] = { R_FS0, R_FS1, R_FS2, R_FS3, R_FS4, R_FS5, R_FS6, R_FS7 };
 #define n_fp_saved(real_type) (optimize_int ? 0 : n_array_elements(fp_saved))
 static const uint8_t fp_volatile[] = { R_FA3, R_FA4, R_FA5, R_FA6, R_FA7, R_FT0, R_FT1, R_FT2, R_FT3, R_FT4, R_FT5, R_FT6, R_FT7, R_FT8, R_FT9, R_FT10, R_FT11, R_FT12, R_FT13, R_FT14, R_FT15 };
