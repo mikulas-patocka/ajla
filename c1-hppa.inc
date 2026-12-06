@@ -188,7 +188,7 @@
 #ifdef HAVE_BITWISE_FRAME
 #define R_SCRATCH_NA_3	R_20
 #endif
-#define R_CMP_RESULT	R_19
+#define R_CMP_RESULT	R_1
 
 #define R_CG_SCRATCH	R_31
 
@@ -256,6 +256,7 @@ static const uint8_t regs_volatile[] = { R_23, R_RET1,
 #ifndef HAVE_BITWISE_FRAME
 	R_20,
 #endif
+	R_19,
 };
 static const uint8_t fp_saved[] = { R_F12, R_F12R, R_F13, R_F13R, R_F14, R_F14R, R_F15, R_F15R, R_F16, R_F16R, R_F17, R_F17R, R_F18, R_F18R, R_F19, R_F19R, R_F20, R_F20R, R_F21, R_F21R };
 #define n_fp_saved(real_type) (optimize_int ? 0 : n_array_elements(fp_saved))
@@ -403,7 +404,6 @@ static bool attr_w gen_address(struct codegen_context *ctx, unsigned base, int64
 static bool is_direct_const(int64_t imm, unsigned purpose, unsigned size)
 {
 	int64_t imm_copy = imm;
-	return false;
 	switch (purpose) {
 		case IMM_PURPOSE_STORE_VALUE:
 			if (!imm)
