@@ -1084,7 +1084,7 @@ static bool attr_w gen_frame_cmp_imm_set_cond_reg(struct codegen_context *ctx, u
 {
 	unsigned final_cond = COND_NE;
 	unsigned dest_reg;
-	dest_reg = gen_frame_target(ctx, slot_r, NO_FRAME_T, NO_FRAME_T, R_CMP_RESULT);
+	dest_reg = gen_frame_target(ctx, slot_r, NO_FRAME_T, NO_FRAME_T, R_SCRATCH_NA_1);
 	g(gen_cmp_dest_reg(ctx, size, reg, (unsigned)-1, dest_reg, imm, cond, &final_cond));
 	if (final_cond != COND_NE)
 		g(gen_3address_alu_imm(ctx, i_size(log_2(sizeof(ajla_flat_option_t))), ALU_XOR, dest_reg, dest_reg, 1, 0));
