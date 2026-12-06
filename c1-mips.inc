@@ -208,7 +208,7 @@
 
 #define R_OFFSET_IMM	R_T3
 #define R_CONST_IMM	R_T4
-#define R_CMP_RESULT	R_T5
+#define R_CMP_RESULT	R_T4
 
 #define FR_SCRATCH_1	R_F0
 #define FR_SCRATCH_2	R_F2
@@ -241,7 +241,7 @@ static const uint8_t regs_saved[] = { R_S4, R_S5, R_S6, R_S7,
 	R_GP,
 #endif
 	R_FP };
-static const uint8_t regs_volatile[] = { R_A3, R_T6, R_T7, R_T8, R_T9 };
+static const uint8_t regs_volatile[] = { R_A3, R_T5, R_T6, R_T7, R_T8, R_T9 };
 
 #ifdef ARCH_MIPS_O32
 
