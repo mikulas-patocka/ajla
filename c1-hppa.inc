@@ -403,6 +403,7 @@ static bool attr_w gen_address(struct codegen_context *ctx, unsigned base, int64
 static bool is_direct_const(int64_t imm, unsigned purpose, unsigned size)
 {
 	int64_t imm_copy = imm;
+	return false;
 	switch (purpose) {
 		case IMM_PURPOSE_STORE_VALUE:
 			if (!imm)

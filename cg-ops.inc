@@ -916,7 +916,7 @@ static bool attr_w gen_call(struct codegen_context *ctx, code_t code, frame_t fn
 
 	g(gen_load_raw(ctx, stack_op_size, native, R_FRAME, 0, frame_offs(available_slots), false, R_SCRATCH_1));
 	g(gen_imm(ctx, required_slots, IMM_PURPOSE_SUB, i_size(stack_op_size)));
-	gen_insn(INSN_ALU + ARCH_PARTIAL_ALU(i_size(stack_op_size)), i_size(stack_op_size), ALU_SUB, arch_use_flags);
+	gen_insn(INSN_ALU + ARCH_PARTIAL_ALU(i_size(stack_op_size)), i_size(stack_op_size), ALU_SUB, arch_use_flags | ALU_WRITES_FLAGS(i_size(stack_op_size), ALU_SUB, false, ctx->const_reg == ARG_IMM, ctx->const_imm));
 	gen_one(R_SCRATCH_1);
 	gen_one(R_SCRATCH_1);
 	gen_imm_offset();
