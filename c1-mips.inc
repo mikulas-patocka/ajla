@@ -191,8 +191,10 @@
 #define R_SCRATCH_3	R_A2
 #define R_SCRATCH_4	R_SAVED_2
 #define R_SCRATCH_NA_1	R_T0
+#ifdef HAVE_BITWISE_FRAME
 #define R_SCRATCH_NA_2	R_T1
 #define R_SCRATCH_NA_3	R_T2
+#endif
 
 #define R_SAVED_1	R_S2
 #define R_SAVED_2	R_S3
@@ -241,7 +243,11 @@ static const uint8_t regs_saved[] = { R_S4, R_S5, R_S6, R_S7,
 	R_GP,
 #endif
 	R_FP };
-static const uint8_t regs_volatile[] = { R_A3, R_T5, R_T6, R_T7, R_T8, R_T9 };
+static const uint8_t regs_volatile[] = { R_A3,
+#ifndef HAVE_BITWISE_FRAME
+	R_T1, R_T2,
+#endif
+	R_T5, R_T6, R_T7, R_T8, R_T9 };
 
 #ifdef ARCH_MIPS_O32
 

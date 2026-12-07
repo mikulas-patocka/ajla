@@ -926,14 +926,14 @@ static bool attr_w gen_frame_store_imm_dual(struct codegen_context *ctx, frame_t
 	if (!c_low) {
 		reg_low = R_ZR;
 	} else {
-		g(gen_load_constant(ctx, R_SCRATCH_NA_1, c_low));
-		reg_low = R_SCRATCH_NA_1;
+		g(gen_load_constant(ctx, R_SCRATCH_1, c_low));
+		reg_low = R_SCRATCH_1;
 	}
 	if (!c_high) {
 		reg_high = R_ZR;
 	} else {
-		g(gen_load_constant(ctx, R_SCRATCH_NA_2, c_high));
-		reg_high = R_SCRATCH_NA_2;
+		g(gen_load_constant(ctx, R_SCRATCH_2, c_high));
+		reg_high = R_SCRATCH_2;
 	}
 	g(gen_frame_store_2(ctx, OP_SIZE_NATIVE, slot, 0, reg_low, reg_high));
 	return true;
@@ -1386,20 +1386,20 @@ static bool attr_w gen_memcpy_raw(struct codegen_context *ctx, unsigned dest_bas
 #endif
 			if (size >= 2U << OP_SIZE_NATIVE
 #if defined(ARCH_ARM32)
-				&& align >= 1U << OP_SIZE_NATIVE
+				&& align >= 1U << OP_SIZE_NATIVE && ARM_T2
 #endif
 			) {
 				g(gen_address(ctx, src_base, src_offset, IMM_PURPOSE_LDP_STP_OFFSET, OP_SIZE_NATIVE));
 				gen_insn(INSN_LDP, OP_SIZE_NATIVE, 0, 0);
 				gen_one(R_SCRATCH_NA_1);
-				gen_one(R_SCRATCH_NA_2);
+				gen_one(R_CONST_IMM);
 				gen_address_offset();
 
 				g(gen_address(ctx, dest_base, dest_offset, IMM_PURPOSE_LDP_STP_OFFSET, OP_SIZE_NATIVE));
 				gen_insn(INSN_STP, OP_SIZE_NATIVE, 0, 0);
 				gen_address_offset();
 				gen_one(R_SCRATCH_NA_1);
-				gen_one(R_SCRATCH_NA_2);
+				gen_one(R_CONST_IMM);
 
 				size -= 2U << OP_SIZE_NATIVE;
 				src_offset += 2U << OP_SIZE_NATIVE;

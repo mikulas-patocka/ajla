@@ -174,8 +174,8 @@
 #define R_CONST_IMM	R_IP
 
 #define R_SCRATCH_NA_1	R_10
-#define R_SCRATCH_NA_2	R_FP
 #ifdef HAVE_BITWISE_FRAME
+#define R_SCRATCH_NA_2	R_FP
 #define R_SCRATCH_NA_3	R_8
 #endif
 
@@ -206,6 +206,7 @@ static bool reg_is_fp(unsigned reg)
 
 static const uint8_t regs_saved[] = {
 #ifndef HAVE_BITWISE_FRAME
+	R_FP,
 	R_8,
 #endif
 	R_9 };

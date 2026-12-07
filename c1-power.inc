@@ -254,8 +254,8 @@
 #define R_SCRATCH_4			R_SAVED_2
 
 #define R_SCRATCH_NA_1			R_7
-#define R_SCRATCH_NA_2			R_8
 #ifdef HAVE_BITWISE_FRAME
+#define R_SCRATCH_NA_2			R_8
 #define R_SCRATCH_NA_3			R_9
 #endif
 
@@ -327,6 +327,7 @@ static const uint8_t regs_volatile[] = {
 #endif
 	R_6,
 #ifndef HAVE_BITWISE_FRAME
+	R_8,
 	R_9,
 #endif
 	R_12,

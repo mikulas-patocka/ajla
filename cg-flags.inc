@@ -434,19 +434,21 @@ static bool attr_w gen_test_1(struct codegen_context *ctx, unsigned base, frame_
 		g(gen_set_1(ctx, base, slot_1, offset, test == TEST_SET));
 	}
 #else
+	unsigned sc = R_SCRATCH_NA_1;
 	if (!ARCH_HAS_BWX) {
 #if defined(ARCH_ALPHA)
+		sc = R_SCRATCH_NA_2;
 		g(gen_address(ctx, base, offset + (slot_1 & ~7), IMM_PURPOSE_LDR_OFFSET, OP_SIZE_8));
-		gen_insn(INSN_MOV, OP_SIZE_8, 0, MOV_WRITES_FLAGS(R_SCRATCH_NA_2, ARG_ADDRESS_1));
-		gen_one(R_SCRATCH_NA_2);
+		gen_insn(INSN_MOV, OP_SIZE_8, 0, MOV_WRITES_FLAGS(sc, ARG_ADDRESS_1));
+		gen_one(sc);
 		gen_address_offset();
 
-		g(gen_3address_alu_imm(ctx, OP_SIZE_8, ALU_EXTBL, R_SCRATCH_NA_2, R_SCRATCH_NA_2, slot_1 & 7, 0));
+		g(gen_3address_alu_imm(ctx, OP_SIZE_8, ALU_EXTBL, sc, sc, slot_1 & 7, 0));
 #endif
 	} else {
 		g(gen_address(ctx, base, offset + slot_1, IMM_PURPOSE_LDR_OFFSET, OP_SIZE_1));
-		gen_insn(INSN_MOV, OP_SIZE_1, 0, MOV_WRITES_FLAGS(R_SCRATCH_NA_2, ARG_ADDRESS_1));
-		gen_one(R_SCRATCH_NA_2);
+		gen_insn(INSN_MOV, OP_SIZE_1, 0, MOV_WRITES_FLAGS(sc, ARG_ADDRESS_1));
+		gen_one(sc);
 		gen_address_offset();
 	}
 
@@ -454,7 +456,7 @@ static bool attr_w gen_test_1(struct codegen_context *ctx, unsigned base, frame_
 		g(gen_set_1(ctx, base, slot_1, offset, test == TEST_SET));
 	}
 
-	g(gen_jmp_on_zero(ctx, OP_SIZE_1, R_SCRATCH_NA_2, jz ? COND_E : COND_NE, label));
+	g(gen_jmp_on_zero(ctx, OP_SIZE_1, sc, jz ? COND_E : COND_NE, label));
 
 	if (!jz ? test == TEST_SET : test == TEST_CLEAR) {
 		g(gen_set_1(ctx, base, slot_1, offset, test == TEST_SET));
