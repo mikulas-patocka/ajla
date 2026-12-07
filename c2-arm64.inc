@@ -1321,6 +1321,8 @@ static bool validate_insn(const struct insn_details *d)
 			const uint8_t *arg1 = d->start + 4;
 			const uint8_t *arg2 = arg1 + arg_size(*arg1);
 			const uint8_t *arg3 = arg2 + arg_size(*arg2);
+			if (unlikely(arg1[0] == arg2[0]))
+				return false;
 			return validate_ldp_stp(insn_op_size(d->insn), arg3, arg1, arg2);
 		}
 	}
