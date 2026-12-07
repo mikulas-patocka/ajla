@@ -1621,6 +1621,18 @@ do_generic_shift:
 				g(gen_cmp_extended(ctx, OP_SIZE_NATIVE, op_size, target, R_SCRATCH_2, label_ovf));
 			} else {
 				if (c) {
+#if defined(ARCH_ARM)
+					g(gen_3address_rot_imm(ctx, OP_SIZE_NATIVE, alu, R_SCRATCH_2, reg1, cnst, 0));
+					gen_insn(INSN_CMP, OP_SIZE_NATIVE, 0, 1);
+					gen_one(reg1);
+					gen_one(ARG_SHIFTED_REGISTER);
+					gen_one(ARG_SHIFT_ASR | cnst);
+					gen_one(R_SCRATCH_2);
+					gen_insn(INSN_JMP_COND, OP_SIZE_NATIVE, COND_NE, 0);
+					gen_label_ref(label_ovf);
+					g(gen_frame_store(ctx, op_size, slot_r, 0, R_SCRATCH_2));
+					return true;
+#endif
 					g(gen_3address_rot_imm(ctx, OP_SIZE_NATIVE, alu, R_SCRATCH_2, reg1, cnst, 0));
 					g(gen_3address_rot_imm(ctx, OP_SIZE_NATIVE, ROT_SAR, R_SCRATCH_4, R_SCRATCH_2, cnst, 0));
 				} else {
