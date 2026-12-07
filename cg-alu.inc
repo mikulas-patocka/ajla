@@ -4811,6 +4811,17 @@ do_alu: {
 			return true;
 		}
 #endif
+#if defined(ARCH_M68K) || defined(ARCH_X86)
+		if ((alu == ALU_AND || alu == ALU_OR || alu == ALU_XOR) && reg1 == R_SCRATCH_1 && !slot_is_register(ctx, slot_2)) {
+			g(gen_address(ctx, R_FRAME, (size_t)slot_2 * slot_size, IMM_PURPOSE_LDR_OFFSET, op_size));
+			gen_insn(INSN_ALU + ARCH_PARTIAL_ALU(i_size(op_size)), i_size(op_size), alu, 1);
+			gen_one(reg1);
+			gen_one(reg1);
+			gen_address_offset();
+			g(gen_jump(ctx, jmp_offset, op_size, COND_E, -1U, -1U, 0));
+			return true;
+		}
+#endif
 		g(gen_frame_get(ctx, op_size, ex, slot_2, R_SCRATCH_2, &reg2));
 #if ARCH_HAS_FLAGS && !defined(ARCH_M68K) && !defined(ARCH_S390)
 		if (alu == ALU_AND) {
