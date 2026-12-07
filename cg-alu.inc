@@ -1244,13 +1244,24 @@ do_shift: {
 					gen_one(ARG_IMM);
 					gen_eight(cnst);
 					g(gen_3address_rot_imm(ctx, OP_SIZE_NATIVE, ROT_SHL, R_SCRATCH_1, R_SCRATCH_1, cnst, 0));
+					g(gen_frame_store_2(ctx, OP_SIZE_NATIVE, slot_r, 0, R_SCRATCH_1, R_SCRATCH_2));
+#elif defined(ARCH_ARM)
+					g(gen_3address_rot_imm(ctx, OP_SIZE_NATIVE, ROT_SHL, R_SCRATCH_2, R_SCRATCH_2, cnst, 0));
+					gen_insn(INSN_ALU, OP_SIZE_NATIVE, ALU_OR, 0);
+					gen_one(R_SCRATCH_2);
+					gen_one(R_SCRATCH_2);
+					gen_one(ARG_SHIFTED_REGISTER);
+					gen_one(ARG_SHIFT_LSR | ((8U << OP_SIZE_NATIVE) - cnst));
+					gen_one(R_SCRATCH_1);
+					g(gen_3address_rot_imm(ctx, OP_SIZE_NATIVE, ROT_SHL, R_SCRATCH_1, R_SCRATCH_1, cnst, 0));
+					g(gen_frame_store_2(ctx, OP_SIZE_NATIVE, slot_r, 0, R_SCRATCH_1, R_SCRATCH_2));
 #else
 					g(gen_3address_rot_imm(ctx, OP_SIZE_NATIVE, ROT_SHL, R_SCRATCH_2, R_SCRATCH_2, cnst, 0));
 					g(gen_3address_rot_imm(ctx, OP_SIZE_NATIVE, ROT_SHR, R_SCRATCH_3, R_SCRATCH_1, (8U << OP_SIZE_NATIVE) - cnst, 0));
 					g(gen_3address_rot_imm(ctx, OP_SIZE_NATIVE, ROT_SHL, R_SCRATCH_1, R_SCRATCH_1, cnst, 0));
 					g(gen_3address_alu(ctx, OP_SIZE_NATIVE, ALU_OR, R_SCRATCH_2, R_SCRATCH_2, R_SCRATCH_3, 0));
-#endif
 					g(gen_frame_store_2(ctx, OP_SIZE_NATIVE, slot_r, 0, R_SCRATCH_1, R_SCRATCH_2));
+#endif
 					return true;
 				}
 				if (mode == MODE_INT && alu == ROT_SHL) {
@@ -1266,6 +1277,24 @@ do_shift: {
 					g(gen_3address_rot_imm(ctx, OP_SIZE_NATIVE, ROT_SAR, R_SCRATCH_3, R_SCRATCH_2, cnst, 0));
 					g(gen_cmp_test_jmp(ctx, INSN_CMP, OP_SIZE_NATIVE, R_SCRATCH_3, R_SCRATCH_4, COND_NE, label_ovf));
 					g(gen_3address_rot_imm(ctx, OP_SIZE_NATIVE, ROT_SHL, R_SCRATCH_1, R_SCRATCH_1, cnst, 0));
+					g(gen_frame_store_2(ctx, OP_SIZE_NATIVE, slot_r, 0, R_SCRATCH_1, R_SCRATCH_2));
+#elif defined(ARCH_ARM)
+					g(gen_3address_rot_imm(ctx, OP_SIZE_NATIVE, ROT_SHL, R_SCRATCH_4, R_SCRATCH_2, cnst, 0));
+					gen_insn(INSN_CMP, OP_SIZE_NATIVE, 0, 1);
+					gen_one(R_SCRATCH_2);
+					gen_one(ARG_SHIFTED_REGISTER);
+					gen_one(ARG_SHIFT_ASR | cnst);
+					gen_one(R_SCRATCH_4);
+					gen_insn(INSN_JMP_COND, OP_SIZE_NATIVE, COND_NE, 0);
+					gen_label_ref(label_ovf);
+					gen_insn(INSN_ALU, OP_SIZE_NATIVE, ALU_OR, 0);
+					gen_one(R_SCRATCH_4);
+					gen_one(R_SCRATCH_4);
+					gen_one(ARG_SHIFTED_REGISTER);
+					gen_one(ARG_SHIFT_LSR | ((8U << OP_SIZE_NATIVE) - cnst));
+					gen_one(R_SCRATCH_1);
+					g(gen_3address_rot_imm(ctx, OP_SIZE_NATIVE, ROT_SHL, R_SCRATCH_3, R_SCRATCH_1, cnst, 0));
+					g(gen_frame_store_2(ctx, OP_SIZE_NATIVE, slot_r, 0, R_SCRATCH_3, R_SCRATCH_4));
 #else
 					g(gen_mov(ctx, OP_SIZE_NATIVE, R_SCRATCH_4, R_SCRATCH_2));
 					g(gen_3address_rot_imm(ctx, OP_SIZE_NATIVE, ROT_SHL, R_SCRATCH_2, R_SCRATCH_2, cnst, 0));
@@ -1274,8 +1303,8 @@ do_shift: {
 					g(gen_3address_rot_imm(ctx, OP_SIZE_NATIVE, ROT_SHR, R_SCRATCH_3, R_SCRATCH_1, (8U << OP_SIZE_NATIVE) - cnst, 0));
 					g(gen_3address_rot_imm(ctx, OP_SIZE_NATIVE, ROT_SHL, R_SCRATCH_1, R_SCRATCH_1, cnst, 0));
 					g(gen_3address_alu(ctx, OP_SIZE_NATIVE, ALU_OR, R_SCRATCH_2, R_SCRATCH_2, R_SCRATCH_3, 0));
-#endif
 					g(gen_frame_store_2(ctx, OP_SIZE_NATIVE, slot_r, 0, R_SCRATCH_1, R_SCRATCH_2));
+#endif
 					return true;
 				}
 				if (alu == ROT_SAR || alu == ROT_SHR) {
@@ -1288,13 +1317,24 @@ do_shift: {
 					gen_one(ARG_IMM);
 					gen_eight(cnst);
 					g(gen_3address_rot_imm(ctx, OP_SIZE_NATIVE, alu, R_SCRATCH_2, R_SCRATCH_2, cnst, 0));
+					g(gen_frame_store_2(ctx, OP_SIZE_NATIVE, slot_r, 0, R_SCRATCH_1, R_SCRATCH_2));
+#elif defined(ARCH_ARM)
+					g(gen_3address_rot_imm(ctx, OP_SIZE_NATIVE, ROT_SHR, R_SCRATCH_1, R_SCRATCH_1, cnst, 0));
+					gen_insn(INSN_ALU, OP_SIZE_NATIVE, ALU_OR, 0);
+					gen_one(R_SCRATCH_1);
+					gen_one(R_SCRATCH_1);
+					gen_one(ARG_SHIFTED_REGISTER);
+					gen_one(ARG_SHIFT_LSL | ((8U << OP_SIZE_NATIVE) - cnst));
+					gen_one(R_SCRATCH_2);
+					g(gen_3address_rot_imm(ctx, OP_SIZE_NATIVE, alu, R_SCRATCH_2, R_SCRATCH_2, cnst, 0));
+					g(gen_frame_store_2(ctx, OP_SIZE_NATIVE, slot_r, 0, R_SCRATCH_1, R_SCRATCH_2));
 #else
 					g(gen_3address_rot_imm(ctx, OP_SIZE_NATIVE, ROT_SHR, R_SCRATCH_1, R_SCRATCH_1, cnst, 0));
 					g(gen_3address_rot_imm(ctx, OP_SIZE_NATIVE, ROT_SHL, R_SCRATCH_3, R_SCRATCH_2, (8U << OP_SIZE_NATIVE) - cnst, 0));
 					g(gen_3address_rot_imm(ctx, OP_SIZE_NATIVE, alu, R_SCRATCH_2, R_SCRATCH_2, cnst, 0));
 					g(gen_3address_alu(ctx, OP_SIZE_NATIVE, ALU_OR, R_SCRATCH_1, R_SCRATCH_1, R_SCRATCH_3, 0));
-#endif
 					g(gen_frame_store_2(ctx, OP_SIZE_NATIVE, slot_r, 0, R_SCRATCH_1, R_SCRATCH_2));
+#endif
 					return true;
 				}
 			}
