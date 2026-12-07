@@ -3092,7 +3092,7 @@ static bool attr_w gen_check_array_len_const(struct codegen_context *ctx, unsign
 	gen_address_offset();
 #if defined(ARCH_POWER)
 	if (gen_check_array_len_traps()) {
-		g(gen_imm(ctx, len, IMM_PURPOSE_CMP_LOGICAL, OP_SIZE_INT));
+		g(gen_imm(ctx, len, IMM_PURPOSE_CMP, OP_SIZE_INT));
 		gen_insn(INSN_CMP_TRAP, OP_SIZE_INT, COND_BE, 0);
 		gen_one(R_SCRATCH_3);
 		gen_imm_offset();
