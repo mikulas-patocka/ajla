@@ -798,28 +798,28 @@ static bool attr_w gen_upcall(struct codegen_context *ctx, unsigned offset, unsi
 	gen_insn(INSN_CALL_INDIRECT, OP_SIZE_NATIVE, 0, 0);
 	gen_one(R_CTR);
 #else
-	g(gen_get_upcall_pointer(ctx, offset, OP_SIZE_ADDRESS, R_SCRATCH_NA_2));
+	g(gen_get_upcall_pointer(ctx, offset, OP_SIZE_ADDRESS, R_SCRATCH_NA_1));
 
 	gen_insn(INSN_MOV, OP_SIZE_ADDRESS, 0, 0);
-	gen_one(R_SCRATCH_NA_1);
+	gen_one(R_CONST_IMM);
 	gen_one(ARG_ADDRESS_1);
-	gen_one(R_SCRATCH_NA_2);
+	gen_one(R_SCRATCH_NA_1);
 	gen_eight(0);
 
 	gen_insn(INSN_MOV, OP_SIZE_ADDRESS, 0, 0);
 	gen_one(R_CTR);
-	gen_one(R_SCRATCH_NA_1);
+	gen_one(R_CONST_IMM);
 
 	gen_insn(INSN_MOV, OP_SIZE_ADDRESS, 0, 0);
 	gen_one(R_2);
 	gen_one(ARG_ADDRESS_1);
-	gen_one(R_SCRATCH_NA_2);
+	gen_one(R_SCRATCH_NA_1);
 	gen_eight(1 << OP_SIZE_ADDRESS);
 
 	gen_insn(INSN_MOV, OP_SIZE_ADDRESS, 0, 0);
 	gen_one(R_11);
 	gen_one(ARG_ADDRESS_1);
-	gen_one(R_SCRATCH_NA_2);
+	gen_one(R_SCRATCH_NA_1);
 	gen_eight(2 << OP_SIZE_ADDRESS);
 
 	gen_insn(INSN_CALL_INDIRECT, OP_SIZE_NATIVE, 0, 0);
