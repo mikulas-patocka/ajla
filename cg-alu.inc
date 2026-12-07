@@ -2164,7 +2164,7 @@ do_undo_opcode:
 				}
 				return true;
 			}
-#if defined(ARCH_X86)
+#if defined(ARCH_M68K) || defined(ARCH_X86)
 			else {
 				size_t m;
 				int64_t offset = (size_t)slot_1 * slot_size;
