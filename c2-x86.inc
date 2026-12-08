@@ -1099,6 +1099,22 @@ static bool attr_w cgen_alu1(struct codegen_context *ctx, unsigned size, unsigne
 	}
 }
 
+static bool attr_w cgen_cmp(struct codegen_context *ctx, unsigned size, unsigned writes_flags)
+{
+	uint8_t *arg1 = ctx->code_position;
+	uint8_t *arg2 = arg1 + arg_size(*arg1);
+	if (R_IS_GPR(arg1[0]) && arg2[0] == ARG_IMM) {
+		int64_t imm = get_imm(&arg2[1]);
+		if (!imm) {
+			ctx->code_position = arg2 + arg_size(*arg2);
+			g(cgen_rm_insn(ctx, -1, PREFIX_NONE, size == OP_SIZE_1 ? X86_TEST_RM8_R8 : X86_TEST_RM16_R16, size, size, true, arg1[0], arg1, 0));
+			return true;
+		}
+	}
+	g(cgen_alu(ctx, size, 7, writes_flags));
+	return true;
+}
+
 static bool attr_w cgen_test(struct codegen_context *ctx, unsigned size)
 {
 	uint8_t *arg1, *arg2;
@@ -2025,7 +2041,7 @@ static bool attr_w cgen_insn(struct codegen_context *ctx, uint32_t insn)
 			g(cgen_movsx(ctx, insn_op_size(insn)));
 			return true;
 		case INSN_CMP:
-			g(cgen_alu(ctx, insn_op_size(insn), 7, insn_writes_flags(insn)));
+			g(cgen_cmp(ctx, insn_op_size(insn), insn_writes_flags(insn)));
 			return true;
 		case INSN_TEST:
 			g(cgen_test(ctx, insn_op_size(insn)));
