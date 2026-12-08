@@ -241,6 +241,10 @@ static bool attr_w gen_compare_ptr_tag(struct codegen_context *ctx, unsigned reg
 			case COND_BE:	cond = COND_LE; break;
 		}
 #if defined(DATA_TAG_AT_ALLOC)
+	if ((tag == DATA_TAG_array_pointers || tag == DATA_TAG_array_incomplete) && (cond == COND_E || cond == COND_NE)) {
+		g(gen_cmp_test_imm_jmp(ctx, INSN_TEST, OP_SIZE_NATIVE, reg, (uint64_t)tag << POINTER_IGNORE_START, cond ^ 1, label, -1, false));
+		return true;
+	}
 	g(gen_3address_rot_imm(ctx, OP_SIZE_ADDRESS, ROT_SHR, tmp_reg, reg, POINTER_IGNORE_START, 0));
 #elif defined(REFCOUNT_TAG)
 	offset = offsetof(struct data, refcount_);
