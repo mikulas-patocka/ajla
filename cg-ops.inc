@@ -2637,7 +2637,7 @@ static bool attr_w gen_array_fill(struct codegen_context *ctx, frame_t slot_1, f
 		gen_label(got_ptr_label);
 
 		g(gen_frame_get(ctx, OP_SIZE_INT, sign_x, slot_2, R_SCRATCH_1, &reg1));
-		g(gen_jmp_if_negative(ctx, reg1, escape_label));
+		g(gen_jmp_on_zero(ctx, OP_SIZE_INT, reg1, COND_S, escape_label));
 
 		g(gen_upcall_start(ctx, offsetof(struct cg_upcall_vector_s, cg_upcall_array_create_sparse), 2, true));
 		g(gen_mov(ctx, i_size(OP_SIZE_ADDRESS), R_ARG0, reg1));
@@ -2652,7 +2652,7 @@ static bool attr_w gen_array_fill(struct codegen_context *ctx, frame_t slot_1, f
 		flag_set(ctx, slot_1, false);
 
 		g(gen_frame_get(ctx, OP_SIZE_INT, sign_x, slot_2, R_SCRATCH_4, &reg4));
-		g(gen_jmp_if_negative(ctx, reg4, escape_label));
+		g(gen_jmp_on_zero(ctx, OP_SIZE_INT, reg4, COND_S, escape_label));
 
 		g(gen_upcall_start(ctx, offsetof(struct cg_upcall_vector_s, cg_upcall_array_create_flat), 3, true));
 		g(gen_mov(ctx, i_size(OP_SIZE_INT), R_ARG1, reg4));

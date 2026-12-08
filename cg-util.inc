@@ -1086,6 +1086,15 @@ static bool attr_w gen_cmp_test_imm_jmp(struct codegen_context *ctx, unsigned in
 
 static bool attr_w gen_jmp_on_zero(struct codegen_context *ctx, unsigned attr_unused op_size, unsigned reg, unsigned cond, uint32_t label)
 {
+#if defined(ARCH_ARM64) || defined(ARCH_PARISC)
+	if (cond == COND_S || cond == COND_NS) {
+		gen_insn(INSN_JMP_REG_BIT, OP_SIZE_NATIVE, ((8U << op_size) - 1) | ((uint32_t)(cond == COND_S) << 6), 0);
+		gen_one(reg);
+		gen_label_ref(label);
+
+		return true;
+	}
+#endif
 	if (ARCH_HAS_JMP_REG(cond, reg)) {
 		gen_insn(INSN_JMP_REG, i_size(op_size), cond, 0);
 		gen_one(reg);
@@ -1097,19 +1106,6 @@ static bool attr_w gen_jmp_on_zero(struct codegen_context *ctx, unsigned attr_un
 	g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, i_size(op_size), reg, 0, cond, label, -1));
 #else
 	g(gen_cmp_test_jmp(ctx, INSN_TEST, i_size(op_size), reg, reg, cond, label));
-#endif
-
-	return true;
-}
-
-static bool attr_w gen_jmp_if_negative(struct codegen_context *ctx, unsigned reg, uint32_t label)
-{
-#if defined(ARCH_ARM64) || defined(ARCH_PARISC)
-	gen_insn(INSN_JMP_REG_BIT, OP_SIZE_NATIVE, (INT_DEFAULT_BITS - 1) | ((uint32_t)1 << 6), 0);
-	gen_one(reg);
-	gen_label_ref(label);
-#else
-	g(gen_jmp_on_zero(ctx, OP_SIZE_INT, reg, COND_S, label));
 #endif
 	return true;
 }
