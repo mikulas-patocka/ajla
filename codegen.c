@@ -2459,14 +2459,23 @@ static bool attr_w gen_entries(struct codegen_context *ctx)
 			gen_label_ref(ctx->nospill_label);
 		} else if (ce->entry_label) {
 			if (ce->n_variables) {
+				size_t n;
 				ce->test_and_entry_label = alloc_label(ctx);
 				if (unlikely(!ce->test_and_entry_label))
 					return false;
 				gen_label(ce->test_and_entry_label);
 
-				g(gen_load_constant(ctx, R_RET_IP, ce->current_position | CG_EXIT_FLAG_NONFLAT));
+				for (n = 0; n < ce->n_variables; n++) {
+					frame_t v = ce->variables[n];
+					if (da(ctx->fn,function)->local_variables_flags[v].must_be_flat)
+						goto load_ret_ip;
+				}
+				if (0) {
+load_ret_ip:
+					g(gen_load_constant(ctx, R_RET_IP, ce->current_position | CG_EXIT_FLAG_NONFLAT));
+					g(gen_test_variable_tags(ctx, ce->variables, ce->n_variables, ctx->nospill_label));
+				}
 
-				g(gen_test_variable_tags(ctx, ce->variables, ce->n_variables, ctx->nospill_label));
 				g(gen_unspill_x87(ctx));
 				g(gen_unspill_variables(ctx, ce->variables, ce->n_variables));
 				g(gen_test_variable_content(ctx, ce->variables, ce->n_variables, false, ce->nonflat_label));
