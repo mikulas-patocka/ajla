@@ -873,7 +873,9 @@ static bool attr_w gen_cmp_test_jmp(struct codegen_context *ctx, unsigned insn, 
 	return true;
 }
 
-static bool attr_w gen_cmp_test_imm_jmp_q_flags(struct codegen_context *ctx, unsigned insn, unsigned attr_unused op_size, unsigned reg1, int64_t value, unsigned cond, uint32_t label, int attr_unused x86_scratch, bool need_flags)
+static bool attr_w gen_jmp_on_zero(struct codegen_context *ctx, unsigned attr_unused op_size, unsigned reg, unsigned cond, uint32_t label);
+
+static bool attr_w gen_cmp_test_imm_jmp_q_flags(struct codegen_context *ctx, unsigned insn, unsigned op_size, unsigned reg1, int64_t value, unsigned cond, uint32_t label, int attr_unused x86_scratch, bool need_flags)
 {
 #if defined(ARCH_SH4)
 	unsigned final_cond = COND_NE;
@@ -896,6 +898,19 @@ static bool attr_w gen_cmp_test_imm_jmp_q_flags(struct codegen_context *ctx, uns
 
 	return true;
 #endif
+	if (!need_flags && insn == INSN_CMP) {
+		unsigned new_cond = -1U;
+		if (!value && (cond == COND_E || cond == COND_NE || cond == COND_BE || cond == COND_A || cond == COND_L || cond == COND_GE)) {
+			new_cond = cond == COND_BE ? COND_E : cond == COND_A ? COND_NE : cond == COND_L ? COND_S : cond == COND_GE ? COND_NS : cond;
+		}
+		if (value == 1 && (cond == COND_B || cond == COND_AE)) {
+			new_cond = cond == COND_B ? COND_E : COND_NE;
+		}
+		if (new_cond != -1U) {
+			g(gen_jmp_on_zero(ctx, op_size, reg1, new_cond, label));
+			return true;
+		}
+	}
 	if (insn == INSN_TEST && (cond == COND_E || cond == COND_NE) && is_power_of_2((uint64_t)value)) {
 #ifdef HAVE_BUILTIN_CTZ
 		unsigned attr_unused bit = __builtin_ctzll(value);
