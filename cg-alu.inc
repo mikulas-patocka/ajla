@@ -1686,7 +1686,7 @@ do_bt: {
 				if (!c) {
 					g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, n_op_size, reg2, max_imm, alu == BTX_BT ? COND_A : COND_AE, label_ovf, -1, false));
 					if (unlikely(op_size > OP_SIZE_NATIVE)) {
-						g(gen_address(ctx, R_FRAME, (size_t)slot_2 * slot_size + hi_word(OP_SIZE_NATIVE), IMM_PURPOSE_STR_OFFSET, OP_SIZE_NATIVE));
+						g(gen_address(ctx, R_FRAME, (size_t)slot_2 * slot_size + hi_word(OP_SIZE_NATIVE), IMM_PURPOSE_LDR_OFFSET, OP_SIZE_NATIVE));
 						gen_insn(INSN_CMP, OP_SIZE_NATIVE, 0, 1);
 						gen_address_offset();
 						gen_one(ARG_IMM);
@@ -4792,7 +4792,6 @@ do_compare: {
 			return true;
 		}
 		ex = op_size == i_size_cmp(op_size) + (unsigned)zero ? garbage : alu == COND_L || alu == COND_LE || alu == COND_G || alu == COND_GE || ARCH_PREFERS_SX(op_size) ? sign_x : zero_x;
-		g(gen_frame_get(ctx, op_size, ex, slot_1, R_SCRATCH_1, &reg1));
 		if (frame_t_is_const(slot_2)) {
 			int64_t imm = frame_t_get_const(slot_2);
 			if (ex == sign_x) {
@@ -4810,9 +4809,22 @@ do_compare: {
 				if (op_size == OP_SIZE_4)
 					imm = (uint32_t)imm;
 			}
+#if defined(ARCH_M68K) || defined(ARCH_X86)
+			if (!slot_is_register(ctx, slot_1)) {
+				g(gen_address(ctx, R_FRAME, (size_t)slot_1 * slot_size, IMM_PURPOSE_LDR_OFFSET, i_size_cmp(op_size)));
+				gen_insn(INSN_CMP, i_size_cmp(op_size), 0, 3);
+				gen_address_offset();
+				gen_one(ARG_IMM);
+				gen_eight(imm);
+				g(gen_jump(ctx, jmp_offset, i_size_cmp(op_size), alu ^ 1, -1U, -1U, 0));
+				return true;
+			}
+#endif
+			g(gen_frame_get(ctx, op_size, ex, slot_1, R_SCRATCH_1, &reg1));
 			g(gen_jump(ctx, jmp_offset, i_size_cmp(op_size), alu ^ 1, reg1, -2U, imm));
 			return true;
 		}
+		g(gen_frame_get(ctx, op_size, ex, slot_1, R_SCRATCH_1, &reg1));
 		if (ARCH_HAS_JMP_2REGS(alu)) {
 			g(gen_frame_get(ctx, op_size, ex, slot_2, R_SCRATCH_2, &reg2));
 			g(gen_jump(ctx, jmp_offset, i_size_cmp(op_size), alu ^ 1, reg1, reg2, 0));
