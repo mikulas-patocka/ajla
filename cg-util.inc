@@ -898,6 +898,7 @@ static bool attr_w gen_cmp_test_imm_jmp(struct codegen_context *ctx, unsigned in
 
 	return true;
 #endif
+#if !defined(ARCH_POWER)
 	if (!need_flags && insn == INSN_CMP) {
 		unsigned new_cond = -1U;
 		if (!value && (cond == COND_E || cond == COND_NE || cond == COND_BE || cond == COND_A || cond == COND_L || cond == COND_GE)) {
@@ -911,6 +912,7 @@ static bool attr_w gen_cmp_test_imm_jmp(struct codegen_context *ctx, unsigned in
 			return true;
 		}
 	}
+#endif
 	if (insn == INSN_TEST && (cond == COND_E || cond == COND_NE) && is_power_of_2((uint64_t)value)) {
 #ifdef HAVE_BUILTIN_CTZ
 		unsigned attr_unused bit = __builtin_ctzll(value);
@@ -1113,7 +1115,7 @@ static bool attr_w gen_jmp_on_zero(struct codegen_context *ctx, unsigned attr_un
 		return true;
 	}
 #if defined(ARCH_POWER)
-	g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, i_size(op_size), reg, 0, cond, label, -1));
+	g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, i_size(op_size), reg, 0, cond, label, -1, false));
 #else
 	g(gen_cmp_test_jmp(ctx, INSN_TEST, i_size(op_size), reg, reg, cond, label));
 #endif
