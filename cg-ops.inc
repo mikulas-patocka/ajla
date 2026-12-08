@@ -3623,8 +3623,8 @@ static bool attr_w gen_array_append(struct codegen_context *ctx, frame_t slot_1,
 		g(gen_test_1_jz_cached(ctx, slot_2, escape_label));
 
 	g(gen_frame_load(ctx, OP_SIZE_SLOT, zero_x, slot_1, 0, false, R_SCRATCH_1));
-	g(gen_ptr_is_thunk(ctx, R_SCRATCH_1, slot_1, escape_label));
 	g(gen_frame_load(ctx, OP_SIZE_SLOT, zero_x, slot_2, 0, false, R_SCRATCH_2));
+	g(gen_ptr_is_thunk(ctx, R_SCRATCH_1, slot_1, escape_label));
 	g(gen_ptr_is_thunk(ctx, R_SCRATCH_2, slot_2, escape_label));
 
 	g(gen_compare_da_tag(ctx, R_SCRATCH_1, DATA_TAG_array_incomplete, COND_E, escape_label, R_SCRATCH_1));
