@@ -583,7 +583,7 @@ static bool attr_w gen_jump(struct codegen_context *ctx, int32_t jmp_offset, uns
 		ctx->label_flags[ctx->code_labels[ip]] |= LABEL_OP_BOUNDARY;
 	}
 	if (reg2 == -2U) {
-		g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, i_size_cmp(op_size), reg1, imm, cond, ctx->code_labels[ip], R_SCRATCH_2));
+		g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, i_size_cmp(op_size), reg1, imm, cond, ctx->code_labels[ip], R_SCRATCH_2, false));
 	} else if (reg1 != -1U && reg2 != -1U) {
 		g(gen_cmp_test_jmp(ctx, INSN_CMP, i_size_cmp(op_size), reg1, reg2, cond, ctx->code_labels[ip]));
 #if defined(ARCH_IA64) || defined(ARCH_SH4)
@@ -1451,7 +1451,7 @@ static bool attr_w gen_return(struct codegen_context *ctx)
 				if (!flat_mask)
 					g(gen_jmp_on_zero(ctx, i_size(log_2(sizeof(code_t))), R_SCRATCH_1, COND_NE, label_skip_quick_ret));
 				else
-					g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, i_size(log_2(sizeof(code_t))), R_SCRATCH_1, flat_mask, COND_NE, label_skip_quick_ret, -1));
+					g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, i_size(log_2(sizeof(code_t))), R_SCRATCH_1, flat_mask, COND_NE, label_skip_quick_ret, -1, false));
 			}
 
 			g(gen_spill_x87(ctx));
@@ -1514,7 +1514,7 @@ skip_quickret:
 #else
 			g(gen_load_two(ctx, R_SCRATCH_1, R_SAVED_1, retval_offset + 2 + 2 * (ARG_MODE_N >= 3), false));
 
-			g(gen_cmp_test_imm_jmp(ctx, INSN_TEST, OP_SIZE_NATIVE, R_SCRATCH_1, OPCODE_MAY_RETURN_FLAT, COND_E, flat_to_data_label, -1));
+			g(gen_cmp_test_imm_jmp(ctx, INSN_TEST, OP_SIZE_NATIVE, R_SCRATCH_1, OPCODE_MAY_RETURN_FLAT, COND_E, flat_to_data_label, -1, false));
 #endif
 #if defined(ARCH_X86)
 			if (is_power_of_2(t->size) && t->size <= 2U << OP_SIZE_NATIVE && !TYPE_TAG_IS_REAL(t->tag)) {
@@ -1792,7 +1792,7 @@ struct_zero:
 					flag_set(ctx, param_slot, false);
 					g(gen_frame_get(ctx, OP_SIZE_INT, array_index_extension, param_slot, R_SCRATCH_1, &reg1));
 
-					g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, OP_SIZE_INT, reg1, type_def(struct_type,flat_array)->n_elements, COND_AE, escape_label, -1));
+					g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, OP_SIZE_INT, reg1, type_def(struct_type,flat_array)->n_elements, COND_AE, escape_label, -1, false));
 
 					g(gen_scaled_array_address(ctx, type_def(struct_type,flat_array)->base->size, R_SAVED_1, R_SAVED_1, reg1, 0));
 
@@ -1853,7 +1853,7 @@ struct_zero:
 					gen_one(R_SCRATCH_2);
 					gen_address_offset();
 
-					g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, i_size(op_size), R_SCRATCH_2, param_slot, COND_NE, escape_label, -1));
+					g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, i_size(op_size), R_SCRATCH_2, param_slot, COND_NE, escape_label, -1, false));
 #endif
 					g(gen_3address_alu_imm(ctx, i_size(OP_SIZE_ADDRESS), ALU_ADD, R_SAVED_1, R_SCRATCH_1, offsetof(struct data, u_.option.pointer), 0));
 					break;
@@ -3100,7 +3100,7 @@ static bool attr_w gen_check_array_len_const(struct codegen_context *ctx, unsign
 		return true;
 	}
 #endif
-	g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, i_size_cmp(OP_SIZE_INT), R_SCRATCH_3, len, COND_BE, escape_label, -1));
+	g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, i_size_cmp(OP_SIZE_INT), R_SCRATCH_3, len, COND_BE, escape_label, -1, false));
 	return true;
 }
 
@@ -3126,7 +3126,7 @@ static bool attr_w gen_array_load(struct codegen_context *ctx, frame_t slot_1, f
 			flag_set(ctx, slot_1, false);
 			g(gen_frame_get(ctx, OP_SIZE_INT, array_index_extension, slot_idx, R_SCRATCH_2, &reg2));
 			if (!(flags & OPCODE_ARRAY_INDEX_IN_RANGE))
-				g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, OP_SIZE_INT, reg2, def->n_elements, COND_AE, escape_label, -1));
+				g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, OP_SIZE_INT, reg2, def->n_elements, COND_AE, escape_label, -1, false));
 			g(gen_scaled_array_load(ctx, R_FRAME, reg2, (size_t)slot_1 * slot_size, slot_r));
 		} else {
 			g(gen_test_1_cached(ctx, slot_1, escape_label));
@@ -3857,7 +3857,7 @@ duplicate2:;
 	g(gen_upcall(ctx, offsetof(struct cg_upcall_vector_s, cg_upcall_ipret_io), 3, false));
 	g(gen_sanitize_returned_pointer(ctx, R_RET0));
 
-	g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, OP_SIZE_ADDRESS, R_RET0, ptr_to_num(POINTER_FOLLOW_THUNK_GO), COND_NE, reload_label, -1));
+	g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, OP_SIZE_ADDRESS, R_RET0, ptr_to_num(POINTER_FOLLOW_THUNK_GO), COND_NE, reload_label, -1, false));
 
 	g(gen_unspill_multiple(ctx, ctx->var_aux, n_unspill, false));
 	g(gen_unspill_x87(ctx));

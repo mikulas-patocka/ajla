@@ -50,11 +50,11 @@ static bool attr_w gen_ptr_is_thunk(struct codegen_context *ctx, unsigned reg, f
 		&& reg < 4
 #endif
 		) {
-		g(gen_cmp_test_imm_jmp(ctx, INSN_TEST, OP_SIZE_1, reg, (uint64_t)1 << POINTER_THUNK_BIT, COND_NE, label, -1));
+		g(gen_cmp_test_imm_jmp(ctx, INSN_TEST, OP_SIZE_1, reg, (uint64_t)1 << POINTER_THUNK_BIT, COND_NE, label, -1, false));
 	} else
 #endif
 	{
-		g(gen_cmp_test_imm_jmp(ctx, INSN_TEST, OP_SIZE_SLOT, reg, (uint64_t)1 << POINTER_THUNK_BIT, COND_NE, label, -1));
+		g(gen_cmp_test_imm_jmp(ctx, INSN_TEST, OP_SIZE_SLOT, reg, (uint64_t)1 << POINTER_THUNK_BIT, COND_NE, label, -1, false));
 	}
 	return true;
 }
@@ -219,7 +219,7 @@ static bool attr_w gen_compare_refcount(struct codegen_context *ctx, unsigned pt
 	} else if (val == 1 && cond == COND_AE) {
 		g(gen_jmp_on_zero(ctx, op_size, R_SCRATCH_NA_1, COND_NE, label));
 	} else {
-		g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, op_size, R_SCRATCH_NA_1, val, cond, label, -1));
+		g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, op_size, R_SCRATCH_NA_1, val, cond, label, -1, false));
 	}
 #endif
 	return true;
@@ -293,10 +293,8 @@ static bool attr_w gen_compare_ptr_tag(struct codegen_context *ctx, unsigned reg
 #endif
 	g(gen_load_raw(ctx, op_size, i_size_cmp(op_size) == op_size ? garbage : native, reg, 0, offsetof(struct data, tag), false, tmp_reg));
 #endif
-	if (!subtract && !need_flags && !tag && (cond == COND_E || cond == COND_NE)) {
-		g(gen_jmp_on_zero(ctx, i_size_cmp(op_size), tmp_reg, cond, label));
-	} else if (!subtract) {
-		g(gen_cmp_test_imm_jmp_q_flags(ctx, INSN_CMP, i_size_cmp(op_size), tmp_reg, tag, cond, label, -1, need_flags));
+	if (!subtract) {
+		g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, i_size_cmp(op_size), tmp_reg, tag, cond, label, -1, need_flags));
 	} else {
 		g(gen_3address_alu_imm(ctx, i_size_cmp(op_size), ALU_SUB, tmp_reg, tmp_reg, tag, 0));
 		g(gen_jmp_on_zero(ctx, i_size_cmp(op_size), tmp_reg, cond, label));

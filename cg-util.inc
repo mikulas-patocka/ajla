@@ -875,7 +875,7 @@ static bool attr_w gen_cmp_test_jmp(struct codegen_context *ctx, unsigned insn, 
 
 static bool attr_w gen_jmp_on_zero(struct codegen_context *ctx, unsigned attr_unused op_size, unsigned reg, unsigned cond, uint32_t label);
 
-static bool attr_w gen_cmp_test_imm_jmp_q_flags(struct codegen_context *ctx, unsigned insn, unsigned op_size, unsigned reg1, int64_t value, unsigned cond, uint32_t label, int attr_unused x86_scratch, bool need_flags)
+static bool attr_w gen_cmp_test_imm_jmp(struct codegen_context *ctx, unsigned insn, unsigned op_size, unsigned reg1, int64_t value, unsigned cond, uint32_t label, int attr_unused x86_scratch, bool need_flags)
 {
 #if defined(ARCH_SH4)
 	unsigned final_cond = COND_NE;
@@ -1080,7 +1080,7 @@ jmp_reg:
 		gen_label_ref(label);
 	} else if (insn == INSN_TEST) {
 #if defined(ARCH_IA64) || defined(ARCH_SH4)
-		internal(file_line, "gen_cmp_test_imm_jmp_q_flags: value %"PRIxMAX" not supported", (uintmax_t)value);
+		internal(file_line, "gen_cmp_test_imm_jmp: value %"PRIxMAX" not supported", (uintmax_t)value);
 #endif
 		g(gen_3address_alu_imm(ctx, OP_SIZE_NATIVE, ALU_AND, R_CMP_RESULT, reg1, value, 0));
 
@@ -1088,15 +1088,10 @@ jmp_reg:
 		gen_one(R_CMP_RESULT);
 		gen_label_ref(label);
 	} else {
-		internal(file_line, "gen_cmp_test_imm_jmp_q_flags: invalid insn");
+		internal(file_line, "gen_cmp_test_imm_jmp: invalid insn");
 	}
 #endif
 	return true;
-}
-
-static bool attr_w gen_cmp_test_imm_jmp(struct codegen_context *ctx, unsigned insn, unsigned op_size, unsigned reg1, int64_t value, unsigned cond, uint32_t label, int x86_scratch)
-{
-	return gen_cmp_test_imm_jmp_q_flags(ctx, insn, op_size, reg1, value, cond, label, x86_scratch, false);
 }
 
 static bool attr_w gen_jmp_on_zero(struct codegen_context *ctx, unsigned attr_unused op_size, unsigned reg, unsigned cond, uint32_t label)
