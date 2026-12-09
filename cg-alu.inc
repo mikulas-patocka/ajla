@@ -4831,6 +4831,25 @@ do_compare: {
 				g(gen_jump(ctx, jmp_offset, OP_SIZE_NATIVE, alu ^ 1, -1U, -1U, 0));
 				return true;
 			}
+			if (alu == COND_E || alu == COND_NE) {
+					g(gen_frame_load_2(ctx, OP_SIZE_NATIVE, slot_1, 0, R_SCRATCH_1, R_SCRATCH_2));
+#if defined(ARCH_M68K) || defined(ARCH_S390) || defined(ARCH_X86)
+					g(gen_frame_load_op(ctx, OP_SIZE_NATIVE, garbage, ALU_XOR, 0, slot_2, lo_word(OP_SIZE_NATIVE), true, R_SCRATCH_1));
+					g(gen_frame_load_op(ctx, OP_SIZE_NATIVE, garbage, ALU_XOR, 0, slot_2, hi_word(OP_SIZE_NATIVE), true, R_SCRATCH_2));
+#else
+					g(gen_frame_load_2(ctx, OP_SIZE_NATIVE, slot_2, 0, R_SCRATCH_3, R_SCRATCH_4));
+					g(gen_3address_alu(ctx, OP_SIZE_NATIVE, ALU_XOR, R_SCRATCH_1, R_SCRATCH_1, R_SCRATCH_3, 0));
+					g(gen_3address_alu(ctx, OP_SIZE_NATIVE, ALU_XOR, R_SCRATCH_2, R_SCRATCH_2, R_SCRATCH_4, 0));
+#endif
+#if !ARCH_HAS_FLAGS || defined(ARCH_ARM64)
+					g(gen_3address_alu(ctx, OP_SIZE_NATIVE, ALU_OR, R_SCRATCH_1, R_SCRATCH_1, R_SCRATCH_2, 0));
+					g(gen_jump(ctx, jmp_offset, OP_SIZE_NATIVE, alu ^ 1, R_SCRATCH_1, -1U, 0));
+#else
+					g(gen_3address_alu(ctx, OP_SIZE_NATIVE, ALU_OR, R_SCRATCH_1, R_SCRATCH_1, R_SCRATCH_2, 1));
+					g(gen_jump(ctx, jmp_offset, OP_SIZE_NATIVE, alu ^ 1, -1U, -1U, 0));
+#endif
+					return true;
+			}
 			*failed = true;
 			return true;
 		}
