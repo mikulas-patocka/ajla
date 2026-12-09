@@ -1307,6 +1307,9 @@ skip_const:
 			if cnst = 1, ins.params[0] = Bin_Shl then [
 				return create_instr(P_BinaryOp, list(pcode_t).[ Bin_Add, ins.params[1], ins.params[2], ins.params[3], ins.params[2], ins.params[3] ], ins.bb), true;
 			]
+			if cnst > 0, (cnst and cnst - 1) = 0, ins.params[0] = Bin_Multiply then [
+				return create_instr(P_BinaryConstOp, list(pcode_t).[ Bin_Shl, ins.params[1], ins.params[2], ins.params[3] ] + int_to_blob(bsf cnst), ins.bb), true;
+			]
 		]
 		if v1_ins.opcode = P_IO, v1_ins.params[0] = IO_Exception_Make then [
 			var params := v1_ins.params;
