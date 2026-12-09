@@ -754,6 +754,16 @@ do_multiply: {
 		} else {
 			target = gen_frame_target(ctx, slot_r, NO_FRAME_T, slot_2, R_SCRATCH_1);
 		}
+		if (op_size != OP_SIZE_1 && !slot_is_register(ctx, slot_1) && frame_t_is_const(slot_2)) {
+			int64_t offset = (size_t)slot_1 * slot_size;
+			g(gen_address(ctx, R_FRAME, offset, IMM_PURPOSE_LDR_OFFSET, op_size));
+			g(gen_imm(ctx, frame_t_get_const(slot_2), IMM_PURPOSE_MUL, op_size));
+			gen_insn(INSN_ALU + ARCH_PARTIAL_ALU(op_size), op_size, ALU_MUL, 1);
+			gen_one(target);
+			gen_address_offset();
+			gen_imm_offset();
+			goto imul_finalize;
+		}
 		if (op_size == OP_SIZE_1)
 			target = R_SCRATCH_1;
 		g(gen_frame_load(ctx, op_size, garbage, slot_1, 0, false, target));
@@ -766,6 +776,7 @@ do_multiply: {
 		} else {
 			g(gen_frame_load_op(ctx, op_size, garbage, ALU_MUL, mode == MODE_INT, slot_2, 0, false, target));
 		}
+imul_finalize:
 		if (mode == MODE_INT) {
 			gen_insn(INSN_JMP_COND, op_size, COND_O, 0);
 			gen_label_ref(label_ovf);
