@@ -888,7 +888,7 @@ static bool attr_w cgen_alu(struct codegen_context *ctx, unsigned size, unsigned
 		arg2 = arg1 + arg_size(*arg1);
 		arg3 = arg2 + arg_size(*arg2);
 		ctx->code_position = arg3 + arg_size(*arg3);
-		if (unlikely(arg_size(*arg1) != arg_size(*arg2)))
+		if (unlikely(arg_size(*arg1) != arg_size(*arg2)) && !(alu == ALU_MUL))
 			internal(file_line, "cgen_alu: three-operand mode not supported");
 		if (!(alu == ALU_MUL && arg3[0] == ARG_IMM)) {
 			if (!cpu_test_feature(CPU_FEATURE_apx) && unlikely(memcmp(arg1, arg2, arg_size(*arg1))))

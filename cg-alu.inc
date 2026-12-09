@@ -1367,6 +1367,32 @@ shift_skip:
 		}
 		op_s = i_size_rot(op_size);
 #if defined(ARCH_X86)
+		if (c && mode == MODE_INT && alu == ROT_SHL && op_size != OP_SIZE_1) {
+			cnst = frame_t_get_const(slot_2);
+			if (cnst >= 0 && cnst < 31) {
+				if (slot_is_register(ctx, slot_1)) {
+					g(gen_imm(ctx, (uint32_t)1 << cnst, IMM_PURPOSE_MUL, op_size));
+					gen_insn(INSN_ALU + ARCH_PARTIAL_ALU(op_size), op_size, ALU_MUL, 1);
+					gen_one(R_SCRATCH_1);
+					gen_one(ctx->registers[slot_1]);
+					gen_imm_offset();
+				} else {
+					int64_t offset = (size_t)slot_1 * slot_size;
+					g(gen_address(ctx, R_FRAME, offset, IMM_PURPOSE_LDR_OFFSET, op_size));
+					g(gen_imm(ctx, (uint32_t)1 << cnst, IMM_PURPOSE_MUL, op_size));
+					gen_insn(INSN_ALU + ARCH_PARTIAL_ALU(op_size), op_size, ALU_MUL, 1);
+					gen_one(R_SCRATCH_1);
+					gen_address_offset();
+					gen_imm_offset();
+				}
+				gen_insn(INSN_JMP_COND, op_size, COND_O, 0);
+				gen_label_ref(label_ovf);
+				g(gen_frame_store(ctx, op_size, slot_r, 0, R_SCRATCH_1));
+				return true;
+			}
+		}
+#endif
+#if defined(ARCH_X86)
 		if (slot_1 == slot_r && !slot_is_register(ctx, slot_1) && !(mode == MODE_INT && alu == ROT_SHL)) {
 			int64_t offset = (size_t)slot_1 * slot_size;
 			if (c) {
