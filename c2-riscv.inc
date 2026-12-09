@@ -153,7 +153,7 @@
 
 static bool cgen_rv_compress(struct codegen_context *ctx, uint32_t insn)
 {
-	 if (likely(cpu_test_feature(CPU_FEATURE_c))) {
+	 if (likely(cpu_test_feature(CPU_FEATURE_c)) && likely(!(chicken & CHICKEN_CG_THUMB))) {
 		size_t result;
 		uint16_t c;
 		binary_search(size_t, n_array_elements(riscv_compress), result, riscv_compress[result].l == insn, riscv_compress[result].l < insn, goto uncompressed);
