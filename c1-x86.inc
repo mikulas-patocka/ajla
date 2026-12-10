@@ -74,6 +74,7 @@
 #endif
 #define ARCH_NEEDS_BARRIER		0
 #define ARCH_HAS_BITWISE_BOOL		0
+#define ARCH_SPILL_FUNCTION(gr, fr)	((fr) >= 4)
 
 #define i_size(size)			(size)
 #define i_size_rot(size)		(size)

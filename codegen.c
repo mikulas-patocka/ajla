@@ -1418,7 +1418,7 @@ static bool attr_w gen_registers(struct codegen_context *ctx)
 			}
 		}
 	}
-	if (ARCH_SPILL_FUNCTION(n_frs, n_grs)) {
+	if (ARCH_SPILL_FUNCTION(n_grs, n_frs)) {
 		ctx->spill_label = alloc_label(ctx);
 		if (unlikely(!ctx->spill_label))
 			return false;

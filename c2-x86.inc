@@ -94,6 +94,7 @@
 #define  X86_REX2_X4				0x20
 #define  X86_REX2_R4				0x40
 #define  X86_REX2_M0				0x80
+#define X86_CALL			0xe8
 #define X86_JMP_16			0xe9
 #define X86_JMP_8			0xeb
 #define X86_REPNE			0xf2
@@ -2029,6 +2030,11 @@ static bool attr_w cgen_insn(struct codegen_context *ctx, uint32_t insn)
 			return true;
 		case INSN_POP2:
 			g(cgen_pop2(ctx, insn_aux(insn)));
+			return true;
+		case INSN_CALL:
+			cgen_one(X86_CALL);
+			g(add_relocation(ctx, JMP_SHORT, 0, NULL));
+			cgen_four(0);
 			return true;
 		case INSN_CALL_INDIRECT:
 			g(cgen_rm_insn(ctx, -1, PREFIX_NONE, X86_FF, OP_SIZE_4, OP_SIZE_NATIVE, false, X86_FF_CALL_INDIRECT, ctx->code_position, 0));
