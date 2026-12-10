@@ -205,6 +205,7 @@ struct opt_status {
 	reg_map op_boundary_regs;
 	reg_map all_used_regs;
 	reg_map jmp_quickret_regs;
+	reg_map regs_spill;
 #ifdef QUASH_REPETITIVE_INSNS
 	defined_at_t defined_at[R_TOP];
 #endif
@@ -409,6 +410,13 @@ static bool attr_w setup_register_maps(struct codegen_context *ctx)
 			set_reg_and_aliases(&ctx->opt_status->jmp_quickret_regs, ctx->quickret_sizes[i], ctx->quickret_regs[i]);
 	}
 
+	reg_map_init(&ctx->opt_status->regs_spill);
+	reg_map_set(&ctx->opt_status->regs_spill, R_X87);
+	for (i = 0; i < ctx->need_spill_l; i++) {
+		frame_t v = ctx->need_spill[i];
+		reg_map_set(&ctx->opt_status->regs_spill, ctx->registers[v]);
+	}
+
 	return true;
 }
 
@@ -588,6 +596,9 @@ static void identify_insn(struct codegen_context *ctx, uint8_t *ptr, struct insn
 			break;
 		case INSN_RET:
 			d->rd = ctx->opt_status->regs_saved;
+			if (insn_aux(insn) == 3) {
+				d->rd = reg_map_union(d->rd, ctx->opt_status->regs_spill);
+			}
 #ifdef ARCH_SH4
 			reg_map_set(&d->rd, R_0);
 			reg_map_set(&d->rd, R_1);
@@ -603,6 +614,7 @@ static void identify_insn(struct codegen_context *ctx, uint8_t *ptr, struct insn
 #ifdef R_CR
 			reg_map_set(&d->rd, R_CR);
 #endif
+			reg_map_set(&d->rd, R_X87);
 			reg_map_set(&d->rd, R_MEMORY);
 			reg_map_set(&d->rd, R_MEMORY_FRAME);
 			d->barrier = true;
@@ -746,6 +758,30 @@ static void identify_insn(struct codegen_context *ctx, uint8_t *ptr, struct insn
 			break;
 		case INSN_CALL:
 			ptr += 4;
+			if (insn_aux(insn) == 2 || insn_aux(insn) == 3) {
+				reg_map_set(&d->rd, R_SP);
+				reg_map_set(&d->wr, R_SP);
+#ifdef R_LR
+				reg_map_set(&d->wr, R_LR);
+#endif
+#ifdef R_OFFSET_IMM
+				reg_map_set(&d->wr, R_OFFSET_IMM);
+#endif
+#ifdef R_CONST_HELPER
+				reg_map_set(&d->wr, R_CONST_HELPER);
+#endif
+			}
+			if (insn_aux(insn) == 2) {
+				d->rd = reg_map_union(d->rd, ctx->opt_status->regs_spill);
+				reg_map_set(&d->rd, R_MEMORY_FRAME);
+				reg_map_set(&d->wr, R_MEMORY_FRAME);
+				break;
+			}
+			if (insn_aux(insn) == 3) {
+				d->wr = reg_map_union(d->wr, ctx->opt_status->regs_spill);
+				reg_map_set(&d->rd, R_MEMORY_FRAME);
+				break;
+			}
 #ifdef ARCH_PARISC
 			reg_map_set(&d->rd, R_22);
 			reg_map_set(&d->wr, R_22);
@@ -755,7 +791,7 @@ static void identify_insn(struct codegen_context *ctx, uint8_t *ptr, struct insn
 		case INSN_CALL_INDIRECT:
 			ptr += arg_read(ctx, d, ptr, size);
 do_call:
-			if (insn_aux(insn)) {
+			if (insn_aux(insn) == 1) {
 #ifdef ARCH_X86
 				reg_map_set(&d->rd, R_DX);
 				reg_map_set(&d->rd, R_CX);
@@ -790,7 +826,7 @@ do_call:
 			reg_map_set(&d->wr, R_MEMORY);
 			reg_map_set(&d->rd, R_MEMORY_FRAME);
 			reg_map_set(&d->wr, R_MEMORY_FRAME);
-			if (insn_aux(insn))
+			if (insn_aux(insn) == 1)
 				d->wr = reg_map_union(d->wr, ctx->opt_status->regs_volatile_hacked);
 			else
 				d->wr = reg_map_union(d->wr, ctx->opt_status->regs_volatile);

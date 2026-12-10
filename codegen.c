@@ -546,6 +546,8 @@ struct codegen_context {
 	struct cg_exit **code_exits;
 	uint32_t escape_nospill_label;
 	uint32_t call_label;
+	uint32_t spill_label;
+	uint32_t unspill_label;
 	uint32_t reload_label;
 	uint32_t nospill_label;
 
@@ -638,6 +640,8 @@ static void init_ctx(struct codegen_context *ctx, struct data *fn, bool pcrel)
 	ctx->code_exits = NULL;
 	ctx->escape_nospill_label = 0;
 	ctx->call_label = 0;
+	ctx->spill_label = 0;
+	ctx->unspill_label = 0;
 	ctx->reload_label = 0;
 	ctx->mcode = NULL;
 	ctx->label_to_pos = NULL;
@@ -1244,6 +1248,9 @@ static inline bool slot_is_register(struct codegen_context *ctx, frame_t slot)
 #define CODE_BIAS			0
 #endif
 
+#ifndef ARCH_SPILL_FUNCTION
+#define ARCH_SPILL_FUNCTION(gr, fr)	0
+#endif
 
 #ifndef SUPPORTED_FP_CVT
 #define SUPPORTED_FP_CVT(f, t)		((SUPPORTED_FP >> (f)) & (SUPPORTED_FP >> (t)) & 1)
@@ -1374,6 +1381,8 @@ static bool attr_w gen_registers(struct codegen_context *ctx)
 	unsigned index_fp_volatile = 0;
 	unsigned index_vector_volatile = 0;
 	unsigned index_fp_x87 = 0;
+	unsigned attr_unused n_grs = 0;
+	unsigned attr_unused n_frs = 0;
 	/*for (v = function_n_variables(ctx->fn) - 1; v >= MIN_USEABLE_SLOT; v--)*/
 	for (v = 0; v < MIN_USEABLE_SLOT; v++)
 		ctx->registers[v] = -1;
@@ -1393,6 +1402,12 @@ static bool attr_w gen_registers(struct codegen_context *ctx)
 			continue;
 		reg = allocate_register(&index_saved, &index_volatile, &index_address, &index_bool, &index_fp_saved, &index_fp_volatile, &index_vector_volatile, &index_fp_x87, t);
 		if (reg >= 0) {
+			if (reg_is_x87(reg) || !reg_is_saved(reg)) {
+				if (reg_is_fp(reg) || reg_is_x87(reg))
+					n_frs++;
+				else
+					n_grs++;
+			}
 			ctx->registers[v] = reg;
 			if (reg_is_x87(reg)) {
 				if (unlikely(!array_add_mayfail(frame_t, &ctx->x87_spill, &ctx->x87_spill_l, v, NULL, &ctx->err)))
@@ -1403,7 +1418,14 @@ static bool attr_w gen_registers(struct codegen_context *ctx)
 			}
 		}
 	}
-
+	if (ARCH_SPILL_FUNCTION(n_frs, n_grs)) {
+		ctx->spill_label = alloc_label(ctx);
+		if (unlikely(!ctx->spill_label))
+			return false;
+		ctx->unspill_label = alloc_label(ctx);
+		if (unlikely(!ctx->unspill_label))
+			return false;
+	}
 	return true;
 }
 
@@ -2535,6 +2557,18 @@ static bool attr_w gen_epilogues(struct codegen_context *ctx)
 			gen_insn(INSN_JMP, 0, 0, 0);
 			gen_label_ref(ce->nospill ? ctx->nospill_label : escape_label);
 		}
+	}
+	if (ctx->spill_label) {
+		gen_label(ctx->spill_label);
+		g(gen_spill_multiple(ctx, ctx->need_spill, ctx->need_spill_l, true));
+		g(gen_spill_x87(ctx));
+		gen_insn(INSN_RET, 0, 2, 0);
+	}
+	if (ctx->unspill_label) {
+		gen_label(ctx->unspill_label);
+		g(gen_unspill_x87(ctx));
+		g(gen_unspill_multiple(ctx, ctx->need_spill, ctx->need_spill_l, true));
+		gen_insn(INSN_RET, 0, 3, 0);
 	}
 	gen_label(escape_label);
 

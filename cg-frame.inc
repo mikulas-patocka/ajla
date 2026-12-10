@@ -1217,6 +1217,11 @@ static bool attr_w gen_upcall_start(struct codegen_context *ctx, unsigned offset
 		ctx->upcall_hacked_abi = true;
 
 	if (do_spill) {
+		if (ctx->spill_label) {
+			gen_insn(INSN_CALL, 0, 2, 0);
+			gen_label_ref(ctx->spill_label);
+			return true;
+		}
 #if (defined(ARCH_X86_64) || defined(ARCH_X86_X32)) && !defined(ARCH_X86_WIN_ABI)
 		for (i = 0; i < ctx->need_spill_l; i++) {
 			unsigned reg = ctx->registers[ctx->need_spill[i]];
@@ -1257,6 +1262,11 @@ static bool attr_w gen_upcall_end(struct codegen_context *ctx, unsigned attr_unu
 	ajla_assert_lo(ctx->upcall_offset == (int)offset, (file_line, "gen_upcall_end: gen_upcall_start offset mismatch: %d != %d", ctx->upcall_offset, (int)offset));
 
 	if (do_unspill) {
+		if (ctx->unspill_label) {
+			gen_insn(INSN_CALL, 0, 3, 0);
+			gen_label_ref(ctx->unspill_label);
+			goto upcall_end;
+		}
 		g(gen_unspill_x87(ctx));
 #if (defined(ARCH_X86_64) || defined(ARCH_X86_X32)) && !defined(ARCH_X86_WIN_ABI)
 		if (ctx->n_pushes & 1) {
@@ -1287,6 +1297,7 @@ static bool attr_w gen_upcall_end(struct codegen_context *ctx, unsigned attr_unu
 		g(gen_unspill_multiple(ctx, ctx->need_spill, ctx->need_spill_l, true));
 #endif
 	}
+upcall_end:
 	ctx->upcall_args = -1;
 	ctx->upcall_offset = -1;
 	ctx->upcall_hacked_abi = false;

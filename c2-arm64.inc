@@ -177,6 +177,7 @@
 #define  ARM64_CLZ_SIZE			0x80000000U
 #define ARM64_MOVK		0x72800000U
 #define  ARM64_MOVK_SIZE		0x80000000U
+#define ARM64_BL		0x94000000U
 #define ARM64_SMADDSUBL		0x9b200000U
 #define  ARM64_SMADDSUBL_SUB		0x00008000U
 #define  ARM64_SMADDSUBL_U		0x00800000U
@@ -1345,6 +1346,10 @@ static bool attr_w cgen_insn(struct codegen_context *ctx, uint32_t insn)
 			return true;
 		case INSN_RET:
 			cgen_four(ARM64_RET);
+			return true;
+		case INSN_CALL:
+			g(add_relocation(ctx, JMP_LONG, 0, NULL));
+			cgen_four(ARM64_BL);
 			return true;
 		case INSN_CALL_INDIRECT:
 			reg = cget_one(ctx);
