@@ -2558,17 +2558,17 @@ static bool attr_w gen_epilogues(struct codegen_context *ctx)
 			gen_label_ref(ce->nospill ? ctx->nospill_label : escape_label);
 		}
 	}
-	if (ctx->spill_label) {
-		gen_label(ctx->spill_label);
-		g(gen_spill_multiple(ctx, ctx->need_spill, ctx->need_spill_l, true));
-		g(gen_spill_x87(ctx));
-		gen_insn(INSN_RET, 0, 2, 0);
-	}
 	if (ctx->unspill_label) {
 		gen_label(ctx->unspill_label);
 		g(gen_unspill_x87(ctx));
 		g(gen_unspill_multiple(ctx, ctx->need_spill, ctx->need_spill_l, true));
 		gen_insn(INSN_RET, 0, 3, 0);
+	}
+	if (ctx->spill_label) {
+		gen_label(ctx->spill_label);
+		g(gen_spill_multiple(ctx, ctx->need_spill, ctx->need_spill_l, true));
+		g(gen_spill_x87(ctx));
+		gen_insn(INSN_RET, 0, 2, 0);
 	}
 	gen_label(escape_label);
 

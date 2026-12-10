@@ -1153,12 +1153,30 @@ static bool attr_w gen_unspill_multiple(struct codegen_context *ctx, frame_t *v,
 static bool attr_w gen_spill_all(struct codegen_context *ctx)
 {
 	frame_t v, n_vars;
+	bool call_spill = !!ctx->spill_label;
+
+	for (v = MIN_USEABLE_SLOT; v < function_n_variables(ctx->fn); v++) {
+		if (slot_is_register(ctx, v) && reg_is_x87(ctx->registers[v])) {
+			call_spill = false;
+			break;
+		}
+	}
 
 	n_vars = 0;
-	for (v = MIN_USEABLE_SLOT; v < function_n_variables(ctx->fn); v++)
-		if (slot_is_register(ctx, v) && !reg_is_x87(ctx->registers[v]))
+	for (v = MIN_USEABLE_SLOT; v < function_n_variables(ctx->fn); v++) {
+		if (!slot_is_register(ctx, v))
+			continue;
+		if (call_spill && !reg_is_saved(ctx->registers[v]))
+			continue;
+		if (!reg_is_x87(ctx->registers[v]))
 			ctx->var_aux[n_vars++] = v;
+	}
 	g(gen_spill_multiple(ctx, ctx->var_aux, n_vars, false));
+
+	if (call_spill) {
+		gen_insn(INSN_CALL, 0, 2, 0);
+		gen_label_ref(ctx->spill_label);
+	}
 	return true;
 }
 
@@ -1166,11 +1184,31 @@ static bool attr_w gen_unspill_all(struct codegen_context *ctx)
 {
 	frame_t v, n_vars;
 
+	bool call_unspill = !!ctx->unspill_label;
+
+	for (v = MIN_USEABLE_SLOT; v < function_n_variables(ctx->fn); v++) {
+		if (slot_is_register(ctx, v) && reg_is_x87(ctx->registers[v])) {
+			call_unspill = false;
+			break;
+		}
+	}
+
 	n_vars = 0;
-	for (v = MIN_USEABLE_SLOT; v < function_n_variables(ctx->fn); v++)
-		if (slot_is_register(ctx, v) && !reg_is_x87(ctx->registers[v]))
+	for (v = MIN_USEABLE_SLOT; v < function_n_variables(ctx->fn); v++) {
+		if (!slot_is_register(ctx, v))
+			continue;
+		if (call_unspill && !reg_is_saved(ctx->registers[v]))
+			continue;
+		if (!reg_is_x87(ctx->registers[v]))
 			ctx->var_aux[n_vars++] = v;
+	}
 	g(gen_unspill_multiple(ctx, ctx->var_aux, n_vars, false));
+
+	if (call_unspill) {
+		gen_insn(INSN_CALL, 0, 3, 0);
+		gen_label_ref(ctx->unspill_label);
+	}
+
 	return true;
 }
 
