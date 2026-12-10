@@ -59,6 +59,7 @@
 #define ARCH_HAS_PC_RELATIVE_ADDRESSING	0
 #define ARCH_NEEDS_BARRIER		thread_needs_barriers
 #define ARCH_HAS_BITWISE_BOOL		0
+#define ARCH_SPILL_FUNCTION(gr, fr)	((gr) + (fr) >= 4)
 
 #define i_size(size)			OP_SIZE_NATIVE
 #define i_size_rot(size)		OP_SIZE_NATIVE
@@ -146,7 +147,7 @@
 #define R_SCRATCH_4	R_SAVED_2
 #define R_SCRATCH_NA_1	R_T0
 #define R_SCRATCH_NA_2	R_T1
-#define R_SCRATCH_NA_3	R_T2
+#define R_SCRATCH_NA_3	R_LR
 
 #define R_SAVED_1	R_S3
 #define R_SAVED_2	R_S4
@@ -159,9 +160,9 @@
 #define R_RET0		R_V0
 #define R_RET_IP	R_SCRATCH_2
 
-#define R_OFFSET_IMM	R_T3
-#define R_CONST_IMM	R_T4
-#define R_CMP_RESULT	R_T4
+#define R_OFFSET_IMM	R_T2
+#define R_CONST_IMM	R_T3
+#define R_CMP_RESULT	R_T3
 
 #define FR_SCRATCH_1	R_F0
 #define FR_SCRATCH_2	R_F1
@@ -183,7 +184,7 @@ static const uint8_t regs_saved[] = {
 	R_S2,
 #endif
 	R_S5, R_FP };
-static const uint8_t regs_volatile[] = { R_T5, R_T6, R_T7, R_A3, R_A4, R_A5, R_T8, R_T9, R_T10, R_T11, R_LR, R_T12, R_AT, R_GP };
+static const uint8_t regs_volatile[] = { R_T4, R_T5, R_T6, R_T7, R_A3, R_A4, R_A5, R_T8, R_T9, R_T10, R_T11, R_T12, R_AT, R_GP };
 static const uint8_t fp_saved[] = { R_F2, R_F3, R_F4, R_F5, R_F6, R_F7, R_F8, R_F9 };
 #define n_fp_saved(real_type) (optimize_int ? 0 : n_array_elements(fp_saved))
 static const uint8_t fp_volatile[] = { R_F11, R_F12, R_F13, R_F14, R_F15, R_F16, R_F17, R_F18, R_F19, R_F20, R_F21, R_F22, R_F23, R_F24, R_F25, R_F26, R_F27, R_F28, R_F29, R_F30 };

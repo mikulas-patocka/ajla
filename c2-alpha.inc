@@ -142,10 +142,10 @@
 #define ALPHA_STQ		0xb4000000U
 
 #define ALPHA_BR		0xc3e00000U
-
 #define ALPHA_FBEQ		0xc4000000U
 #define ALPHA_FBLT		0xc8000000U
 #define ALPHA_FBLE		0xcc000000U
+#define ALPHA_BSR		0xd3400000U
 #define ALPHA_FBNE		0xd4000000U
 #define ALPHA_FBGE		0xd8000000U
 #define ALPHA_FBGT		0xdc000000U
@@ -967,6 +967,10 @@ static bool attr_w cgen_insn(struct codegen_context *ctx, uint32_t insn)
 			return true;
 		case INSN_RET:
 			cgen_four(ALPHA_RETURN);
+			return true;
+		case INSN_CALL:
+			g(add_relocation(ctx, JMP_SHORTEST, 0, NULL));
+			cgen_four(ALPHA_BSR);
 			return true;
 		case INSN_CALL_INDIRECT:
 			reg = cget_one(ctx);
