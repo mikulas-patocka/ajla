@@ -49,6 +49,7 @@
 #define POWER_BEQ		0x41820000U
 #define POWER_BSO		0x41830000U
 #define POWER_B			0x48000000U
+#define POWER_BL		0x48000001U
 #define POWER_CRNOR		0x4c000042U
 #define POWER_CRANDC		0x4c000102U
 #define POWER_CRXOR		0x4c000182U
@@ -1731,6 +1732,10 @@ static bool attr_w cgen_insn(struct codegen_context *ctx, uint32_t insn)
 			return true;
 		case INSN_RET:
 			cgen_four(POWER_BLR);
+			return true;
+		case INSN_CALL:
+			g(add_relocation(ctx, JMP_SHORT, 0, NULL));
+			cgen_four(POWER_BL);
 			return true;
 		case INSN_CALL_INDIRECT:
 			reg = cget_one(ctx);
