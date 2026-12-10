@@ -347,6 +347,7 @@ typedef uint64_t it;
 #define S390_LOC		0xeb00000000f2ULL
 #define S390_LOCG		0xeb00000000e2ULL
 #define S390_BRCL		0xc00400000000ULL
+#define S390_BRASL		0xc00500000000ULL
 #define S390_BIC		0xe30000000047ULL
 #define  S390_BRC_OVF			0x1ULL
 #define  S390_BRC_GREATER		0x2ULL
@@ -1053,6 +1054,21 @@ static bool attr_w cgen_s390_push_pop(struct codegen_context *ctx, unsigned size
 		g(cgen_lm_stm(ctx, size, reg, R_15, arg1, S390_LM, S390_LMY, S390_LMG));
 	else
 		g(cgen_lm_stm(ctx, size, reg, R_15, arg1, S390_STM, S390_STMY, S390_STMG));
+	return true;
+}
+
+static bool attr_w cgen_call(struct codegen_context *ctx, bool lng)
+{
+	it code;
+	if (!lng) {
+		g(add_relocation(ctx, JMP_SHORTEST, 0, NULL));
+		code = S390_BRAS;
+	} else {
+		g(add_relocation(ctx, JMP_SHORT, 0, NULL));
+		code = S390_BRASL;
+	}
+	code |= (it)R_14 << 36;
+	g(cgen_s390(ctx, code));
 	return true;
 }
 
@@ -2254,6 +2270,9 @@ static bool attr_w cgen_insn(struct codegen_context *ctx, uint32_t insn)
 			return true;
 		case INSN_S390_POP:
 			g(cgen_s390_push_pop(ctx, insn_op_size(insn), insn_aux(insn), false));
+			return true;
+		case INSN_CALL:
+			g(cgen_call(ctx, insn_jump_size(insn) == JMP_SHORT));
 			return true;
 		case INSN_CALL_INDIRECT:
 			g(cgen_call_indirect(ctx));

@@ -70,6 +70,7 @@
 #define ARCH_HAS_PC_RELATIVE_ADDRESSING	0
 #define ARCH_NEEDS_BARRIER		0
 #define ARCH_HAS_BITWISE_BOOL		0
+#define ARCH_SPILL_FUNCTION(gr, fr)	(USE_BRCL && (gr) + (fr) >= 4)
 
 #define i_size(size)			maximum(size, OP_SIZE_4)
 #define i_size_rot(size)		maximum(size, OP_SIZE_4)
@@ -124,7 +125,7 @@
 #define R_SAVED_1	R_13
 #define R_SAVED_2	R_11
 
-#define R_SCRATCH_NA_1	R_1
+#define R_SCRATCH_NA_1	R_14
 #ifdef HAVE_BITWISE_FRAME
 #define R_SCRATCH_NA_2	R_6
 #define R_SCRATCH_NA_3	R_7
@@ -134,7 +135,7 @@
 #define R_SCRATCH_3	R_5
 #define R_SCRATCH_4	R_11
 #define R_CONST_IMM	(cpu_test_feature(CPU_FEATURE_extended_imm) ? R_0 : R_9)
-#define R_OFFSET_IMM	R_14
+#define R_OFFSET_IMM	R_1
 
 #define R_ARG0		R_2
 #define R_ARG1		R_3
