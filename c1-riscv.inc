@@ -57,6 +57,7 @@
 #define ARCH_HAS_PC_RELATIVE_ADDRESSING	0
 #define ARCH_NEEDS_BARRIER		0
 #define ARCH_HAS_BITWISE_BOOL		0
+#define ARCH_SPILL_FUNCTION(gr, fr)	((gr) + (fr) >= 4)
 
 #define i_size(size)			OP_SIZE_NATIVE
 #define i_size_rot(size)		maximum(size, OP_SIZE_4)
@@ -136,7 +137,7 @@
 
 #define R_SCRATCH_1	R_A0
 #define R_SCRATCH_2	R_A1
-#define R_SCRATCH_3	R_A7
+#define R_SCRATCH_3	R_LR
 #define R_SCRATCH_4	R_SAVED_2
 #define R_SCRATCH_NA_1	R_A4
 #ifdef HAVE_BITWISE_FRAME
@@ -181,7 +182,7 @@ static const uint8_t regs_volatile[] = { R_A2, R_A3,
 	R_A5,
 	R_A6,
 #endif
-	R_T3, R_T4, R_T5, R_T6, R_LR };
+	R_A7, R_T3, R_T4, R_T5, R_T6 };
 static const uint8_t fp_saved[] = { R_FS0, R_FS1, R_FS2, R_FS3, R_FS4, R_FS5, R_FS6, R_FS7, R_FS8, R_FS9, R_FS10, R_FS11 };
 #define n_fp_saved(real_type) (optimize_int ? 0 : n_array_elements(fp_saved))
 static const uint8_t fp_volatile[] = { R_FT3, R_FT4, R_FT5, R_FT6, R_FT7, R_FA0, R_FA1, R_FA2, R_FA3, R_FA4, R_FA5, R_FA6, R_FA7, R_FT8, R_FT9, R_FT10, R_FT11 };

@@ -780,18 +780,18 @@ static bool attr_w cgen_fp_cvt(struct codegen_context *ctx, unsigned from_op_siz
 	return true;
 }
 
-static bool attr_w cgen_jmp(struct codegen_context *ctx, unsigned length)
+static bool attr_w cgen_jmp(struct codegen_context *ctx, unsigned length, unsigned lr)
 {
-	if (length == JMP_SHORTEST && likely(cpu_test_feature(CPU_FEATURE_c))) {
+	if (length == JMP_SHORTEST && lr == R_ZERO && likely(cpu_test_feature(CPU_FEATURE_c))) {
 		g(add_relocation(ctx, JMP_SHORTEST, 0, NULL));
 		cgen_two(RISCV_C_J);
 	} else if (length <= JMP_LONG) {
 		g(add_relocation(ctx, JMP_LONG, 0, NULL));
-		cgen_four(RISCV_JAL);
-	} else if (length == JMP_EXTRA_LONG) {
+		cgen_four(RISCV_JAL | ((uint32_t)lr << 7));
+	} else if (length <= JMP_EXTRA_LONG) {
 		g(add_relocation(ctx, JMP_EXTRA_LONG, 0, NULL));
 		cgen_four(RISCV_AUIPC | ((uint32_t)R_CONST_HELPER << 7));
-		cgen_four(RISCV_JALR | ((uint32_t)R_CONST_HELPER << 15));
+		cgen_four(RISCV_JALR | ((uint32_t)R_CONST_HELPER << 15) | ((uint32_t)lr << 7));
 	} else {
 		internal(file_line, "cgen_jmp: invalid length %u", length);
 	}
@@ -802,8 +802,6 @@ static bool attr_w cgen_jmp_12regs(struct codegen_context *ctx, unsigned cond, u
 {
 	uint32_t mc;
 	bool swap = false;
-	if (length > JMP_SHORT)
-		cond ^= 1;
 	switch (cond) {
 		case COND_B:	mc = RISCV_BLTU; break;
 		case COND_AE:	mc = RISCV_BGEU; break;
@@ -836,13 +834,15 @@ static bool attr_w cgen_jmp_12regs(struct codegen_context *ctx, unsigned cond, u
 	} else if (length <= JMP_SHORT) {
 		g(add_relocation(ctx, JMP_SHORT, reloc_offset, NULL));
 		cgen_four(mc);
-	} else if (length == JMP_LONG) {
+	} else if (length <= JMP_LONG) {
+		mc ^= 0x1000;
 		mc |= 0x400;
 		cgen_four(mc);
 		g(add_relocation(ctx, JMP_LONG, reloc_offset, NULL));
 		mc = RISCV_JAL;
 		cgen_four(mc);
-	} else if (length == JMP_EXTRA_LONG) {
+	} else if (length <= JMP_EXTRA_LONG) {
+		mc ^= 0x1000;
 		mc |= 0x600;
 		cgen_four(mc);
 		g(add_relocation(ctx, JMP_EXTRA_LONG, reloc_offset, NULL));
@@ -1021,6 +1021,9 @@ static bool attr_w cgen_insn(struct codegen_context *ctx, uint32_t insn)
 		case INSN_RET:
 			cgen_rv(RISCV_JALR | ((uint32_t)R_LR << 15));
 			return true;
+		case INSN_CALL:
+			g(cgen_jmp(ctx, insn_jump_size(insn), R_LR));
+			return true;
 		case INSN_CALL_INDIRECT:
 			g(cgen_jmp_call_indirect(ctx, true));
 			return true;
@@ -1079,7 +1082,7 @@ static bool attr_w cgen_insn(struct codegen_context *ctx, uint32_t insn)
 			g(cgen_fp_cvt(ctx, insn_op_size(insn), insn_aux(insn)));
 			return true;
 		case INSN_JMP:
-			g(cgen_jmp(ctx, insn_jump_size(insn)));
+			g(cgen_jmp(ctx, insn_jump_size(insn), R_ZERO));
 			return true;
 		case INSN_JMP_REG:
 			if (unlikely(insn_op_size(insn) != OP_SIZE_8))
