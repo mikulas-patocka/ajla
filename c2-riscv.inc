@@ -782,7 +782,7 @@ static bool attr_w cgen_fp_cvt(struct codegen_context *ctx, unsigned from_op_siz
 
 static bool attr_w cgen_jmp(struct codegen_context *ctx, unsigned length, unsigned lr)
 {
-	if (length == JMP_SHORTEST && lr == R_ZERO && likely(cpu_test_feature(CPU_FEATURE_c))) {
+	if (length == JMP_SHORTEST && lr == R_ZERO && likely(cpu_test_feature(CPU_FEATURE_c)) && likely(!(chicken & CHICKEN_CG_THUMB))) {
 		g(add_relocation(ctx, JMP_SHORTEST, 0, NULL));
 		cgen_two(RISCV_C_J);
 	} else if (length <= JMP_LONG) {
@@ -826,7 +826,7 @@ static bool attr_w cgen_jmp_12regs(struct codegen_context *ctx, unsigned cond, u
 	mc |= (uint32_t)reg1 << 15;
 	mc |= (uint32_t)reg2 << 20;
 
-	if (length == JMP_SHORTEST && (cond == COND_E || cond == COND_NE) && (reg1 & 0x18) == 0x8 && reg2 == R_ZERO && cpu_test_feature(CPU_FEATURE_c)) {
+	if (length == JMP_SHORTEST && (cond == COND_E || cond == COND_NE) && (reg1 & 0x18) == 0x8 && reg2 == R_ZERO && cpu_test_feature(CPU_FEATURE_c) && likely(!(chicken & CHICKEN_CG_THUMB))) {
 		uint16_t mc2 = cond == COND_E ? RISCV_C_BEQZ : RISCV_C_BNEZ;
 		mc2 |= ((uint16_t)reg1 & 0x7) << 7;
 		g(add_relocation(ctx, JMP_SHORTEST, reloc_offset, NULL));
