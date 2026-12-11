@@ -16,6 +16,7 @@
  * Ajla. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#define SH4_BSRF			0x0003
 #define SH4_MOV_B_REG_ADDR2		0x0004
 #define SH4_MOV_W_REG_ADDR2		0x0005
 #define SH4_MOV_L_REG_ADDR2		0x0006
@@ -111,6 +112,7 @@
 #define SH4_BF				0x8b00
 #define SH4_MOV_W_PCREL_REG		0x9000
 #define SH4_BRA				0xa000
+#define SH4_BSR				0xb000
 #define SH4_MOV_B_R0_GBR_DISP		0xc000
 #define SH4_MOV_W_R0_GBR_DISP		0xc100
 #define SH4_MOV_L_R0_GBR_DISP		0xc200
@@ -1260,7 +1262,7 @@ static bool attr_w cgen_jmp_indirect(struct codegen_context *ctx, unsigned reg, 
 	return true;
 }
 
-static bool attr_w cgen_jmp(struct codegen_context *ctx, unsigned length)
+static bool attr_w cgen_jmp(struct codegen_context *ctx, unsigned length, bool call)
 {
 	uint16_t mc;
 	bool odd;
@@ -1268,7 +1270,7 @@ static bool attr_w cgen_jmp(struct codegen_context *ctx, unsigned length)
 		case JMP_SHORTEST:
 		case JMP_SHORT:
 			g(add_relocation(ctx, JMP_SHORT, 0, NULL));
-			cgen_two(SH4_BRA);
+			cgen_two(!call ? SH4_BRA : SH4_BSR);
 			cgen_two(SH4_NOP);
 			return true;
 		case JMP_LONG:
@@ -1276,7 +1278,7 @@ static bool attr_w cgen_jmp(struct codegen_context *ctx, unsigned length)
 			mc |= 1;
 			mc |= R_OFFSET_IMM << 8;
 			cgen_two(mc);
-			mc = SH4_BRAF;
+			mc = !call ? SH4_BRAF : SH4_BSRF;
 			mc |= R_OFFSET_IMM << 8;
 			cgen_two(mc);
 			cgen_two(SH4_NOP);
@@ -1291,7 +1293,7 @@ static bool attr_w cgen_jmp(struct codegen_context *ctx, unsigned length)
 			mc |= 1;
 			mc |= R_OFFSET_IMM << 8;
 			cgen_two(mc);
-			mc = SH4_BRAF;
+			mc = !call ? SH4_BRAF : SH4_BSRF;
 			mc |= R_OFFSET_IMM << 8;
 			cgen_two(mc);
 			cgen_two(SH4_NOP);
@@ -1451,6 +1453,9 @@ static bool attr_w cgen_insn(struct codegen_context *ctx, uint32_t insn)
 			cgen_two(SH4_RTS);
 			cgen_two(SH4_NOP);
 			return true;
+		case INSN_CALL:
+			g(cgen_jmp(ctx, insn_jump_size(insn), true));
+			return true;
 		case INSN_CALL_INDIRECT:
 			g(cgen_jmp_indirect(ctx, cget_one(ctx), SH4_JSR));
 			return true;
@@ -1541,7 +1546,7 @@ static bool attr_w cgen_insn(struct codegen_context *ctx, uint32_t insn)
 			g(cgen_fp_cvt(ctx, insn_op_size(insn), insn_aux(insn)));
 			return true;
 		case INSN_JMP:
-			g(cgen_jmp(ctx, insn_jump_size(insn)));
+			g(cgen_jmp(ctx, insn_jump_size(insn), false));
 			return true;
 		case INSN_JMP_REG:
 			g(cgen_jmp_reg(ctx, insn_aux(insn), insn_jump_size(insn)));

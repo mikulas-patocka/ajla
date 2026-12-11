@@ -57,7 +57,7 @@
 #define ARCH_HAS_PC_RELATIVE_ADDRESSING	0
 #define ARCH_NEEDS_BARRIER		0
 #define ARCH_HAS_BITWISE_BOOL		0
-#define ARCH_SPILL_FUNCTION(gr, fr)	0
+#define ARCH_SPILL_FUNCTION(gr, fr)	((gr) + (fr) >= 4)
 
 #define i_size(size)			OP_SIZE_4
 #define i_size_rot(size)		OP_SIZE_4
