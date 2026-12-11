@@ -191,6 +191,7 @@
 #define LOONG_BCNEZ		0x48000100U
 #define LOONG_JIRL		0x4c000000U
 #define LOONG_B			0x50000000U
+#define LOONG_BL		0x54000000U
 #define LOONG_BEQ		0x58000000U
 #define LOONG_BNE		0x5c000000U
 #define LOONG_BLT		0x60000000U
@@ -822,10 +823,10 @@ static bool attr_w cgen_fp_cvt(struct codegen_context *ctx, unsigned from_op_siz
 	return true;
 }
 
-static bool attr_w cgen_jmp(struct codegen_context *ctx)
+static bool attr_w cgen_jmp(struct codegen_context *ctx, bool call)
 {
 	g(add_relocation(ctx, JMP_LONG, 0, NULL));
-	cgen_i26(LOONG_B, 0);
+	cgen_i26(!call ? LOONG_B : LOONG_BL, 0);
 	return true;
 }
 
@@ -1077,6 +1078,9 @@ static bool attr_w cgen_insn(struct codegen_context *ctx, uint32_t insn)
 		case INSN_RET:
 			cgen_2ri16(LOONG_JIRL, R_ZERO, R_LR, 0);
 			return true;
+		case INSN_CALL:
+			g(cgen_jmp(ctx, true));
+			return true;
 		case INSN_CALL_INDIRECT:
 			g(cgen_jmp_call_indirect(ctx, true));
 			return true;
@@ -1144,7 +1148,7 @@ static bool attr_w cgen_insn(struct codegen_context *ctx, uint32_t insn)
 			g(cgen_fp_cvt(ctx, insn_op_size(insn), insn_aux(insn)));
 			return true;
 		case INSN_JMP:
-			g(cgen_jmp(ctx));
+			g(cgen_jmp(ctx, false));
 			return true;
 		case INSN_JMP_REG:
 			if (unlikely(insn_op_size(insn) != OP_SIZE_8))
