@@ -1248,10 +1248,6 @@ static inline bool slot_is_register(struct codegen_context *ctx, frame_t slot)
 #define CODE_BIAS			0
 #endif
 
-#ifndef ARCH_SPILL_FUNCTION
-#define ARCH_SPILL_FUNCTION(gr, fr)	0
-#endif
-
 #ifndef SUPPORTED_FP_CVT
 #define SUPPORTED_FP_CVT(f, t)		((SUPPORTED_FP >> (f)) & (SUPPORTED_FP >> (t)) & 1)
 #endif
