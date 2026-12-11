@@ -26,11 +26,11 @@ static bool attr_w gen_alu_upcall(struct codegen_context *ctx, size_t upcall, un
 	if (unlikely(frame_t_is_const(slot_1)))
 		internal(file_line, "gen_alu_upcall: the first argument is constant");
 	if (slot_is_register(ctx, slot_1) && !reg_is_x87(ctx->registers[slot_1]))
-		g(spill(ctx, slot_1, false));
+		g(spill(ctx, slot_1));
 	if (slot_2 != NO_FRAME_T && slot_is_register(ctx, slot_2) && !reg_is_x87(ctx->registers[slot_2]))
-		g(spill(ctx, slot_2, false));
+		g(spill(ctx, slot_2));
 	if (slot_3 != NO_FRAME_T && slot_is_register(ctx, slot_3) && !reg_is_x87(ctx->registers[slot_3]))
-		g(spill(ctx, slot_3, false));
+		g(spill(ctx, slot_3));
 	if (frame_t_is_const(slot_2) && TYPE_TAG_IS_REAL(get_type_of_local(ctx, slot_1)->tag)) {
 		g(gen_upcall_start(ctx, upcall, 3, true));
 		g(gen_frame_address(ctx, slot_1, 0, R_ARG0));
@@ -82,7 +82,7 @@ static bool attr_w gen_alu_upcall(struct codegen_context *ctx, size_t upcall, un
 		g(gen_upcall(ctx, upcall, 2, true));
 	}
 	if (slot_is_register(ctx, slot_r) && !reg_is_x87(ctx->registers[slot_r]))
-		g(unspill(ctx, slot_r, false));
+		g(unspill(ctx, slot_r));
 	if (label_ovf)
 		g(gen_jmp_on_zero(ctx, OP_SIZE_1, R_RET0, COND_E, label_ovf));
 	return true;
@@ -4122,7 +4122,7 @@ do_cvt_to_int:
 
 		g(gen_store_raw(ctx, OP_SIZE_INT, R_FRAME, slot_r, 0, fr_scratch_1));
 		if (slot_is_register(ctx, slot_r))
-			g(unspill(ctx, slot_r, false));
+			g(unspill(ctx, slot_r));
 		g(gen_frame_load(ctx, OP_SIZE_INT, garbage, slot_r, 0, false, target));
 
 		g(gen_imm(ctx, sign_bit(uint_default_t) + 1, IMM_PURPOSE_ADD, OP_SIZE_INT));
@@ -4151,7 +4151,7 @@ do_cvt_to_int:
 			g(gen_store_raw(ctx, OP_SIZE_INT, R_FRAME, slot_r, 0, fr_scratch_2));
 		}
 		if (slot_is_register(ctx, slot_r))
-			g(unspill(ctx, slot_r, false));
+			g(unspill(ctx, slot_r));
 		return true;
 #endif
 #if defined(ARCH_S390)
@@ -4264,7 +4264,7 @@ do_from_int:
 			goto do_upcall;
 #endif
 		if (slot_is_register(ctx, slot_1))
-			g(spill(ctx, slot_1, false));
+			g(spill(ctx, slot_1));
 		g(gen_load_raw(ctx, int_op_size, zero_x, R_FRAME, slot_1, 0, false, fr_scratch_1));
 		target = gen_frame_target(ctx, slot_r, NO_FRAME_T, NO_FRAME_T, fr_scratch_2);
 #if defined(ARCH_ALPHA)
@@ -4309,7 +4309,7 @@ do_from_int:
 #ifdef SUPPORTED_FP_X87
 	if ((SUPPORTED_FP_X87 >> real_type) & 1) {
 		if (slot_is_register(ctx, slot_1))
-			g(spill(ctx, slot_1, false));
+			g(spill(ctx, slot_1));
 		g(gen_frame_load_x87(ctx, INSN_X87_FILD, OP_SIZE_INT, 0, slot_1, 0));
 		g(gen_frame_store_x87(ctx, INSN_X87_FSTP, op_size, slot_r, 1));
 		return true;

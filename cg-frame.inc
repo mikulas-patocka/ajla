@@ -68,25 +68,25 @@ static unsigned spill_size(const struct type *t)
 	}
 }
 
-static bool attr_w spill(struct codegen_context *ctx, frame_t v, bool attr_unused can_be_smaller)
+static bool attr_w spill(struct codegen_context *ctx, frame_t v)
 {
 	const struct type *t = get_type_of_local(ctx, v);
 	unsigned size = spill_size(t);
 #if defined(C_LITTLE_ENDIAN)
-	if (can_be_smaller && !TYPE_TAG_IS_REAL(t->tag))
+	if (TYPE_TAG_IS_REAL(t->tag) < ARCH_HAS_FUSED_MEMORY_ACCESSES)
 		size = maximum(OP_SIZE_SLOT, size);
 #endif
 	g(gen_store_raw(ctx, size, R_FRAME, v, 0, ctx->registers[v]));
 	return true;
 }
 
-static bool attr_w unspill(struct codegen_context *ctx, frame_t v, bool attr_unused can_be_smaller)
+static bool attr_w unspill(struct codegen_context *ctx, frame_t v)
 {
 	const struct type *t = get_type_of_local(ctx, v);
 	unsigned size = spill_size(t);
 	enum extend ex = garbage;
 #if defined(C_LITTLE_ENDIAN)
-	if (can_be_smaller && !TYPE_TAG_IS_REAL(t->tag))
+	if (TYPE_TAG_IS_REAL(t->tag) < ARCH_HAS_FUSED_MEMORY_ACCESSES)
 		size = maximum(OP_SIZE_SLOT, size);
 #endif
 	if (t->tag == TYPE_TAG_bool || t->tag == TYPE_TAG_flat_opt)
@@ -560,7 +560,7 @@ static bool attr_w gen_frame_load_x87(struct codegen_context *ctx, unsigned insn
 		return true;
 	}
 	if (slot_is_register(ctx, slot) && !reg_is_x87(ctx->registers[slot]))
-		g(spill(ctx, slot, false));
+		g(spill(ctx, slot));
 	g(gen_frame_load_x87_raw(ctx, insn, size, alu, slot));
 	return true;
 }
@@ -573,7 +573,7 @@ static bool attr_w gen_frame_store_x87(struct codegen_context *ctx, unsigned ins
 	}
 	g(gen_frame_store_x87_raw(ctx, insn, size, slot));
 	if (slot_is_register(ctx, slot) && !reg_is_x87(ctx->registers[slot]))
-		g(unspill(ctx, slot, false));
+		g(unspill(ctx, slot));
 	return true;
 }
 #endif
@@ -953,7 +953,7 @@ static bool attr_w gen_frame_clear(struct codegen_context *ctx, unsigned size, f
 {
 	g(gen_frame_store_imm(ctx, size, slot, 0, 0));
 	if (slot_is_register(ctx, slot))
-		g(spill(ctx, slot, false));
+		g(spill(ctx, slot));
 	return true;
 }
 
@@ -1136,7 +1136,7 @@ static bool attr_w gen_spill_multiple(struct codegen_context *ctx, frame_t *v, s
 {
 	size_t i;
 	for (i = 0; i < l; i++) {
-		g(spill(ctx, v[i], can_be_smaller));
+		g(spill(ctx, v[i]));
 	}
 	return true;
 }
@@ -1145,7 +1145,7 @@ static bool attr_w gen_unspill_multiple(struct codegen_context *ctx, frame_t *v,
 {
 	size_t i;
 	for (i = 0; i < l; i++) {
-		g(unspill(ctx, v[i], can_be_smaller));
+		g(unspill(ctx, v[i]));
 	}
 	return true;
 }
@@ -1264,7 +1264,7 @@ static bool attr_w gen_upcall_start(struct codegen_context *ctx, unsigned offset
 		for (i = 0; i < ctx->need_spill_l; i++) {
 			unsigned reg = ctx->registers[ctx->need_spill[i]];
 			if (reg_is_fp(reg))
-				g(spill(ctx, ctx->need_spill[i], false));
+				g(spill(ctx, ctx->need_spill[i]));
 		}
 		ctx->n_pushes = 0;
 		for (i = 0; i < ctx->need_spill_l; i++) {
@@ -1329,7 +1329,7 @@ static bool attr_w gen_upcall_end(struct codegen_context *ctx, unsigned attr_unu
 		for (i = 0; i < ctx->need_spill_l; i++) {
 			unsigned reg = ctx->registers[ctx->need_spill[i]];
 			if (reg_is_fp(reg))
-				g(unspill(ctx, ctx->need_spill[i], false));
+				g(unspill(ctx, ctx->need_spill[i]));
 		}
 #else
 		g(gen_unspill_multiple(ctx, ctx->need_spill, ctx->need_spill_l, true));

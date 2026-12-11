@@ -39,7 +39,7 @@
 #define ARCH_HAS_JMP_REG(cond, reg)	((cond) == COND_E || (cond) == COND_NE || (cond) == COND_S || (cond) == COND_L || (cond) == COND_NS || (cond) == COND_GE)
 #define ARCH_HAS_JMP_2REGS(cond)	0
 #define ARCH_HAS_DELAY_SLOTS(insn)	0
-#define ARCH_HAS_FUSED_MEMORY_ACCESSES	1
+#define ARCH_HAS_FUSED_MEMORY_ACCESSES	2
 #define ARCH_HAS_FLAGS			1
 #define ARCH_PREFERS_SX(size)		0
 #define ARCH_REQUIRES_MOV_MASK(size)	0
