@@ -878,12 +878,20 @@ static bool attr_w cgen_insn(struct codegen_context *ctx, uint32_t insn)
 			cgen_four(SPARC_AND);
 			return true;
 		case INSN_RET:
-			cgen_four(SPARC_RETURN | ((uint32_t)R_I7 << 14) | SPARC_IMM_BIT | 8);
+			if (insn_aux(insn) >= 2)
+				cgen_sparc_imm(SPARC_JMPL, R_ZERO, R_O7, 8);
+			else
+				cgen_four(SPARC_RETURN | ((uint32_t)R_I7 << 14) | SPARC_IMM_BIT | 8);
+			cgen_four(SPARC_NOP);
+			return true;
+		case INSN_CALL:
+			g(add_relocation(ctx, JMP_EXTRA_LONG, 0, NULL));
+			cgen_four(SPARC_CALL);
 			cgen_four(SPARC_NOP);
 			return true;
 		case INSN_CALL_INDIRECT:
 			reg = cget_one(ctx);
-			cgen_sparc_imm(SPARC_JMPL, R_O7, reg, R_ZERO);
+			cgen_sparc_imm(SPARC_JMPL, R_O7, reg, 0);
 			cgen_four(SPARC_NOP);
 			return true;
 		case INSN_MOV:
@@ -985,7 +993,7 @@ static bool attr_w cgen_insn(struct codegen_context *ctx, uint32_t insn)
 			return true;
 		case INSN_JMP_INDIRECT:
 			reg = cget_one(ctx);
-			cgen_sparc_imm(SPARC_JMPL, R_ZERO, reg, R_ZERO);
+			cgen_sparc_imm(SPARC_JMPL, R_ZERO, reg, 0);
 			cgen_four(SPARC_NOP);
 			return true;
 		default:
