@@ -899,11 +899,7 @@ static bool attr_w gen_cmp_test_imm_jmp(struct codegen_context *ctx, unsigned in
 	return true;
 #endif
 #if !defined(ARCH_POWER)
-	if (!need_flags && insn == INSN_CMP
-#if defined(ARCH_SPARC)
-		&& op_size == OP_SIZE_8
-#endif
-	    ) {
+	if (!need_flags && insn == INSN_CMP && op_size == i_size(op_size)) {
 		unsigned new_cond = -1U;
 		if (!value && (cond == COND_E || cond == COND_NE || cond == COND_BE || cond == COND_A || cond == COND_L || cond == COND_GE)) {
 			new_cond = cond == COND_BE ? COND_E : cond == COND_A ? COND_NE : cond == COND_L ? COND_S : cond == COND_GE ? COND_NS : cond;
