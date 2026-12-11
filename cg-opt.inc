@@ -1225,12 +1225,6 @@ skip_reads:
 			break;
 		case INSN_JMP_COND:
 			ptr += arg_jmp(d, ptr);
-#if defined(ARCH_S390)
-			if (!USE_BRCL) {
-				reg_map_set(&d->wr, R_SCRATCH_NA_1);
-				reg_map_set(&d->wr, R_OFFSET_IMM);
-			}
-#endif
 			reg_map_set(&d->rd, R_FLAGS);
 			break;
 		case INSN_JMP_REG:

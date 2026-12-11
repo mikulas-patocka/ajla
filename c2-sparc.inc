@@ -38,6 +38,7 @@
 #define  SPARC_FBPCC_CC0		0x00100000U
 #define  SPARC_FBPCC_CC1		0x00200000U
 #define SPARC_FBCC		0x01800000U
+#define SPARC_CALL		0x40000000U
 
 #define SPARC_ADD		0x80000000U
 #define SPARC_AND		0x80080000U
@@ -641,20 +642,45 @@ static bool attr_w cgen_jmp_cond(struct codegen_context *ctx, unsigned size, uns
 	if (unlikely(cond < 0))
 		internal(file_line, "cgen_jmp_cond: invalid condition %u", aux);
 	if (aux & COND_FP) {
-		g(add_relocation(ctx, JMP_LONG, 0, NULL));
-		cgen_four(SPARC_FBCC | ((uint32_t)cond << 25));
+		if (length <= JMP_LONG) {
+			g(add_relocation(ctx, JMP_LONG, 0, NULL));
+			cgen_four(SPARC_FBCC | ((uint32_t)cond << 25));
+		} else {
+			cgen_four(SPARC_FBCC | ((uint32_t)(cond ^ 0x8) << 25) | 4);
+			cgen_four(SPARC_NOP);
+			g(add_relocation(ctx, JMP_EXTRA_LONG, 0, NULL));
+			cgen_four(SPARC_CALL);
+			cgen_four(SPARC_NOP);
+			return true;
+		}
 	} else if (size == OP_SIZE_4) {
-		g(add_relocation(ctx, JMP_LONG, 0, NULL));
-		cgen_four(SPARC_BCC | ((uint32_t)cond << 25));
+		if (length <= JMP_LONG) {
+			g(add_relocation(ctx, JMP_LONG, 0, NULL));
+			cgen_four(SPARC_BCC | ((uint32_t)cond << 25));
+		} else {
+			cgen_four(SPARC_BCC | ((uint32_t)(cond ^ 0x8) << 25) | 4);
+			cgen_four(SPARC_NOP);
+			g(add_relocation(ctx, JMP_EXTRA_LONG, 0, NULL));
+			cgen_four(SPARC_CALL);
+			cgen_four(SPARC_NOP);
+			return true;
+		}
 	} else if (size == OP_SIZE_8) {
 		if (length <= JMP_SHORT) {
 			g(add_relocation(ctx, JMP_SHORT, 0, NULL));
 			cgen_four(SPARC_BPCC | SPARC_BPCC_64 | ((uint32_t)cond << 25));
-		} else {
+		} else if (length <= JMP_LONG) {
 			cgen_four(SPARC_BPCC | SPARC_BPCC_64 | ((uint32_t)(cond ^ 0x8) << 25) | 3);
 			cgen_four(SPARC_NOP);
 			g(add_relocation(ctx, JMP_LONG, 0, NULL));
 			cgen_four(SPARC_BCC | sparc_a(delay_slot) | 0x8 << 25);
+			return true;
+		} else {
+			cgen_four(SPARC_BPCC | SPARC_BPCC_64 | ((uint32_t)(cond ^ 0x8) << 25) | 4);
+			cgen_four(SPARC_NOP);
+			g(add_relocation(ctx, JMP_EXTRA_LONG, 0, NULL));
+			cgen_four(SPARC_CALL);
+			cgen_four(SPARC_NOP);
 			return true;
 		}
 	} else {
@@ -695,6 +721,13 @@ static bool attr_w cgen_jmp_reg(struct codegen_context *ctx, unsigned aux, unsig
 			g(add_relocation(ctx, JMP_LONG, 1, NULL));
 			cgen_four(SPARC_BCC | sparc_a(delay_slot) | 0x8 << 25);
 			return true;
+		case JMP_EXTRA_LONG:
+			cgen_four((mc ^ 0x08000000U) | 4);
+			cgen_four(SPARC_NOP);
+			g(add_relocation(ctx, JMP_EXTRA_LONG, 1, NULL));
+			cgen_four(SPARC_CALL);
+			cgen_four(SPARC_NOP);
+			return true;
 		default:
 			internal(file_line, "cgen_jmp_reg: invalid length %u", length);
 			return false;
@@ -729,6 +762,14 @@ static bool attr_w resolve_relocation(struct codegen_context *ctx, struct reloca
 			memcpy(&mc, ctx->mcode + reloc->position, 4);
 			mc &= ~0x003fffffU;
 			mc |= offs & 0x003fffffU;
+			memcpy(ctx->mcode + reloc->position, &mc, 4);
+			return true;
+		case JMP_EXTRA_LONG:
+			if (unlikely(offs < -0x20000000) || unlikely(offs >= 0x20000000))
+				return false;
+			memcpy(&mc, ctx->mcode + reloc->position, 4);
+			mc &= ~0x3fffffffU;
+			mc |= offs & 0x3fffffffU;
 			memcpy(ctx->mcode + reloc->position, &mc, 4);
 			return true;
 		default:
