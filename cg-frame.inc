@@ -1134,18 +1134,36 @@ static bool attr_w gen_frame_load_cmp_imm_set_cond(struct codegen_context *ctx, 
 
 static bool attr_w gen_spill_multiple(struct codegen_context *ctx, frame_t *v, size_t l)
 {
+	bool call_spill = false;
 	size_t i;
 	for (i = 0; i < l; i++) {
+		if (ctx->spill_label && !reg_is_saved(ctx->registers[v[i]])) {
+			call_spill = true;
+			continue;
+		}
 		g(spill(ctx, v[i]));
+	}
+	if (call_spill) {
+		gen_insn(INSN_CALL, 0, 2, 0);
+		gen_label_ref(ctx->spill_label);
 	}
 	return true;
 }
 
 static bool attr_w gen_unspill_multiple(struct codegen_context *ctx, frame_t *v, size_t l)
 {
+	bool call_spill = false;
 	size_t i;
 	for (i = 0; i < l; i++) {
+		if (ctx->unspill_label && !reg_is_saved(ctx->registers[v[i]])) {
+			call_spill = true;
+			continue;
+		}
 		g(unspill(ctx, v[i]));
+	}
+	if (call_spill) {
+		gen_insn(INSN_CALL, 0, 3, 0);
+		gen_label_ref(ctx->unspill_label);
 	}
 	return true;
 }
