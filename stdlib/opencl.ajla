@@ -165,9 +165,10 @@ fn probe_device(implicit w : world, lib : ffi_library, d : int) : (world, bool)
 	ffi_destructor_free(ptr_strings);
 	ffi_destructor_free(ptr_sizes);
 
+	var ptr_options := ffi_destructor_allocate(1, 1, true);
 	var clBuildProgram := ffi_function_create(lib, "clBuildProgram", 0, 0, ffi_type.t_sint32, [ ffi_type.t_pointer, ffi_type.t_uint32, ffi_type.t_pointer, ffi_type.t_pointer, ffi_type.t_pointer, ffi_type.t_pointer ]);
 
-	ret, err := ffi_function_call(clBuildProgram, [ prog, 1, ptr_devices, 0, 0, 0 ]);
+	ret, err := ffi_function_call(clBuildProgram, [ prog, 1, ptr_devices, ptr_options, 0, 0 ]);
 	if ret <> 0 then [
 		//eval debug("returned 2: " + ntos(ret));
 		return false;
@@ -175,6 +176,7 @@ fn probe_device(implicit w : world, lib : ffi_library, d : int) : (world, bool)
 
 	ffi_destructor_free(ptr_devices);
 	ffi_destructor_free(ptr_err_s32);
+	ffi_destructor_free(ptr_options);
 	ffi_destructor_destroy();
 
 	return true;
