@@ -1398,8 +1398,8 @@ static bool attr_w gen_registers(struct codegen_context *ctx)
 			continue;
 		reg = allocate_register(&index_saved, &index_volatile, &index_address, &index_bool, &index_fp_saved, &index_fp_volatile, &index_vector_volatile, &index_fp_x87, t);
 		if (reg >= 0) {
-			if (reg_is_x87(reg) || !reg_is_saved(reg)) {
-				if (reg_is_fp(reg) || reg_is_x87(reg))
+			if (!reg_is_x87(reg) && !reg_is_saved(reg)) {
+				if (reg_is_fp(reg))
 					n_frs++;
 				else
 					n_grs++;
@@ -2557,7 +2557,6 @@ static bool attr_w gen_epilogues(struct codegen_context *ctx)
 	if (ctx->unspill_label) {
 		size_t i;
 		gen_label(ctx->unspill_label);
-		g(gen_unspill_x87(ctx));
 		for (i = 0; i < ctx->need_spill_l; i++)
 			g(unspill(ctx, ctx->need_spill[i]));
 		gen_insn(INSN_RET, 0, 3, 0);
@@ -2567,7 +2566,6 @@ static bool attr_w gen_epilogues(struct codegen_context *ctx)
 		gen_label(ctx->spill_label);
 		for (i = 0; i < ctx->need_spill_l; i++)
 			g(spill(ctx, ctx->need_spill[i]));
-		g(gen_spill_x87(ctx));
 		gen_insn(INSN_RET, 0, 2, 0);
 	}
 	gen_label(escape_label);
