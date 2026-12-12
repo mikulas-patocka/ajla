@@ -3858,7 +3858,7 @@ duplicate2:;
 
 	g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, OP_SIZE_ADDRESS, R_RET0, ptr_to_num(POINTER_FOLLOW_THUNK_GO), COND_NE, reload_label, -1, false));
 
-	g(gen_unspill_multiple(ctx, ctx->var_aux, n_unspill, false));
+	g(gen_unspill_multiple(ctx, ctx->var_aux, n_unspill));
 	g(gen_unspill_x87(ctx));
 
 	for (i = 0; i < slot_1; i++)

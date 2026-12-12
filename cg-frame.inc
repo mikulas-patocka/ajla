@@ -1132,7 +1132,7 @@ static bool attr_w gen_frame_load_cmp_imm_set_cond(struct codegen_context *ctx, 
 	return true;
 }
 
-static bool attr_w gen_spill_multiple(struct codegen_context *ctx, frame_t *v, size_t l, bool attr_unused can_be_smaller)
+static bool attr_w gen_spill_multiple(struct codegen_context *ctx, frame_t *v, size_t l)
 {
 	size_t i;
 	for (i = 0; i < l; i++) {
@@ -1141,7 +1141,7 @@ static bool attr_w gen_spill_multiple(struct codegen_context *ctx, frame_t *v, s
 	return true;
 }
 
-static bool attr_w gen_unspill_multiple(struct codegen_context *ctx, frame_t *v, size_t l, bool attr_unused can_be_smaller)
+static bool attr_w gen_unspill_multiple(struct codegen_context *ctx, frame_t *v, size_t l)
 {
 	size_t i;
 	for (i = 0; i < l; i++) {
@@ -1171,7 +1171,7 @@ static bool attr_w gen_spill_all(struct codegen_context *ctx)
 		if (!reg_is_x87(ctx->registers[v]))
 			ctx->var_aux[n_vars++] = v;
 	}
-	g(gen_spill_multiple(ctx, ctx->var_aux, n_vars, false));
+	g(gen_spill_multiple(ctx, ctx->var_aux, n_vars));
 
 	if (call_spill) {
 		gen_insn(INSN_CALL, 0, 2, 0);
@@ -1202,7 +1202,7 @@ static bool attr_w gen_unspill_all(struct codegen_context *ctx)
 		if (!reg_is_x87(ctx->registers[v]))
 			ctx->var_aux[n_vars++] = v;
 	}
-	g(gen_unspill_multiple(ctx, ctx->var_aux, n_vars, false));
+	g(gen_unspill_multiple(ctx, ctx->var_aux, n_vars));
 
 	if (call_unspill) {
 		gen_insn(INSN_CALL, 0, 3, 0);
@@ -1285,7 +1285,7 @@ static bool attr_w gen_upcall_start(struct codegen_context *ctx, unsigned offset
 			g(gen_x86_push2(ctx, reg_to_push, R_CX, true));
 		}
 #else
-		g(gen_spill_multiple(ctx, ctx->need_spill, ctx->need_spill_l, true));
+		g(gen_spill_multiple(ctx, ctx->need_spill, ctx->need_spill_l));
 #endif
 		g(gen_spill_x87(ctx));
 	}
@@ -1332,7 +1332,7 @@ static bool attr_w gen_upcall_end(struct codegen_context *ctx, unsigned attr_unu
 				g(unspill(ctx, ctx->need_spill[i]));
 		}
 #else
-		g(gen_unspill_multiple(ctx, ctx->need_spill, ctx->need_spill_l, true));
+		g(gen_unspill_multiple(ctx, ctx->need_spill, ctx->need_spill_l));
 #endif
 	}
 upcall_end:

@@ -114,7 +114,7 @@ static bool attr_w gen_unspill_variables(struct codegen_context *ctx, frame_t *v
 			ctx->var_aux[n_vars++] = v;
 	}
 
-	g(gen_unspill_multiple(ctx, ctx->var_aux, n_vars, false));
+	g(gen_unspill_multiple(ctx, ctx->var_aux, n_vars));
 
 	return true;
 }
