@@ -2304,7 +2304,7 @@ cant_elide:
 skip_setc_xor:
 #endif
 
-		if (ARCH_HAS_FUSED_MEMORY_ACCESSES && insn_opcode(d1->insn) == INSN_MOV && insn_opcode(d2->insn) == INSN_MOV && insn_op_size(d1->insn) == insn_op_size(d2->insn)) {
+		if (!!ARCH_HAS_FUSED_MEMORY_ACCESSES && insn_opcode(d1->insn) == INSN_MOV && insn_opcode(d2->insn) == INSN_MOV && insn_op_size(d1->insn) == insn_op_size(d2->insn)) {
 			const uint8_t *d1w = d1->start + 4;
 			const uint8_t *d1r = d1w + arg_size(*d1w);
 			const uint8_t *d2w = d2->start + 4;
