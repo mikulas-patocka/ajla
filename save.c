@@ -1075,6 +1075,8 @@ static void save_finish_file(void)
 	size_t fn_descs_offset, cache_descs_offset, deps_offset, fpptrs_offset, file_desc_offset;
 	struct file_descriptor file_desc;
 
+	memset(&file_desc, 0, sizeof(struct file_descriptor));
+
 	if (!fn_descs_len && !cache_descs_len) {
 		save_ok = false;
 		return;
