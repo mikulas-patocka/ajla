@@ -45,6 +45,7 @@ Ajla arguments:
 	thread		enable thread debugging
 	handles		enable handle debugging
 	objects		enable mutex, mutex-errorcheck, cond, thread, handles
+--disable-opencl	disable OpenCL support
 --dump-code		write the generated machine code to "dump.s"
 --dump-opencl		write the generated OpenCL code to stderr
 --dump-pcode		write the generated pcode code to stderr

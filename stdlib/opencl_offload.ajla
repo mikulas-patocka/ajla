@@ -37,6 +37,7 @@ fn do_offload(rq : offload_request) : bool;
 
 implementation
 
+uses pcode;
 uses opencl;
 
 fn get_context~cache(kernel : bytes) : (cl_context, cl_program)
@@ -49,6 +50,10 @@ fn get_context~cache(kernel : bytes) : (cl_context, cl_program)
 
 fn do_offload(rq : offload_request) : bool
 [
+	if sysprop(SystemProperty_OpenCL_Device) < 0 then [
+		eval warning("OpenCL is disabled on command line");
+		return true;
+	]
 	if is_exception rq then [
 		eval warning("failed to generate offload request: " + exception_string rq);
 		return true;

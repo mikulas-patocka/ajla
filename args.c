@@ -49,6 +49,7 @@ bool ipret_noinline = false;
 bool ipret_verify_light = false;
 uint32_t ipret_verify_timeout = 0;
 bool ipret_warnings = false;
+bool ipret_disable_opencl = false;
 uint32_t ipret_opencl_device = 0;
 
 bool optimize_int = false;
@@ -213,6 +214,7 @@ static const struct arg args[] = {
 	{ "--compile-run",		ARG_SWITCH,	NULL,				&ipret_compile_run,	0, 0 },
 	{ "--debug",			ARG_SWITCH,	debug_all,			NULL,			0, 0 },
 	{ "--debug=",			ARG_STRING,	debug_select,			NULL,			0, 0 },
+	{ "--disable-opencl",		ARG_SWITCH,	NULL,				&ipret_disable_opencl,	0, 0 },
 	{ "--dump-",			ARG_STRING,	dump_select,			NULL,			0, 0 },
 	{ "--fast-math",		ARG_SWITCH,	fast_math_all,			NULL,			0, 0 },
 	{ "--fast-math=",		ARG_STRING,	fast_math_select,		NULL,			0, 0 },
@@ -267,6 +269,7 @@ static const char *help_strings[] = {
 	thread		enable thread debugging","\
 	handles		enable handle debugging","\
 	objects		enable mutex, mutex-errorcheck, cond, thread, handles","\
+--disable-opencl	disable OpenCL support","\
 --dump-code		write the generated machine code to \"dump.s\"","\
 --dump-opencl		write the generated OpenCL code to stderr","\
 --dump-pcode		write the generated pcode code to stderr","\
