@@ -107,6 +107,17 @@ struct duplicate_record {
 static struct duplicate_record *duplicate_records;
 static size_t duplicate_records_len;
 
+static const uint8_t save_properties[] = {
+	SystemProperty_Charset,
+	SystemProperty_Charset_Console,
+	SystemProperty_Concurrency,
+	SystemProperty_Privileged,
+	SystemProperty_NoInline,
+	SystemProperty_OpenCL_Device,
+};
+
+#define n_save_properties	n_array_elements(save_properties)
+
 struct file_descriptor {
 	struct function_descriptor *fn_descs;
 	size_t fn_descs_len;
@@ -129,6 +140,7 @@ struct file_descriptor {
 	unsigned char noinline;
 	fast_math_mask_t fast_math;
 	chicken_mask_t chicken;
+	int_default_t properties[n_save_properties];
 	char ajla_id[sizeof(id)];
 };
 
@@ -1164,6 +1176,8 @@ static void save_finish_file(void)
 	file_desc.noinline = ipret_noinline;
 	file_desc.fast_math = fast_math;
 	file_desc.chicken = chicken;
+	for (i = 0; i < n_save_properties; i++)
+		file_desc.properties[i] = ipret_system_property(save_properties[i]);
 	memcpy(file_desc.ajla_id, id, sizeof(id));
 
 	subptrs = mem_alloc_mayfail(struct stack_entry *, sizeof(struct stack_entry) * 5, &sink);
@@ -1566,6 +1580,7 @@ static void save_load_cache(void)
 	dir_handle_t dir;
 	handle_t h;
 	os_stat_t st;
+	size_t i;
 	struct file_descriptor file_desc;
 
 	if (unlikely(save_disable))
@@ -1626,6 +1641,11 @@ static void save_load_cache(void)
 	    unlikely(memcmp(file_desc.ajla_id, id, sizeof(id)))) {
 		os_close(h);
 		return;
+	}
+	for (i = 0; i < n_save_properties; i++)
+		if (unlikely(file_desc.properties[i] != ipret_system_property(save_properties[i]))) {
+			os_close(h);
+			return;
 	}
 #ifdef USE_MMAP
 	{
