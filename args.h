@@ -27,7 +27,8 @@
 #define CHICKEN_CG_OPTIMIZE	0x00000020
 #define CHICKEN_CG_TRAPS	0x00000040
 #define CHICKEN_CG_THUMB	0x00000080
-typedef uint8_t chicken_mask_t;
+#define CHICKEN_OPENCL		0x00000100
+typedef uint16_t chicken_mask_t;
 extern chicken_mask_t chicken;
 
 extern const char *dump_code;
@@ -44,7 +45,6 @@ extern bool ipret_noinline;
 extern bool ipret_verify_light;
 extern uint32_t ipret_verify_timeout;
 extern bool ipret_warnings;
-extern bool ipret_disable_opencl;
 extern uint32_t ipret_opencl_device;
 
 #define FAST_MATH_AUTOFMA	0x00000001

@@ -49,7 +49,6 @@ bool ipret_noinline = false;
 bool ipret_verify_light = false;
 uint32_t ipret_verify_timeout = 0;
 bool ipret_warnings = false;
-bool ipret_disable_opencl = false;
 uint32_t ipret_opencl_device = 0;
 
 bool optimize_int = false;
@@ -88,6 +87,8 @@ next_param:
 		chicken |= CHICKEN_CG_TRAPS;
 	else if (l == 8 && !strncmp(str, "cg-thumb", l))
 		chicken |= CHICKEN_CG_THUMB;
+	else if (l == 6 && !strncmp(str, "opencl", l))
+		chicken |= CHICKEN_OPENCL;
 	else
 		warning("invalid chicken option %.*s", (int)l, str);
 	if (str[l] == ',') {
@@ -214,7 +215,6 @@ static const struct arg args[] = {
 	{ "--compile-run",		ARG_SWITCH,	NULL,				&ipret_compile_run,	0, 0 },
 	{ "--debug",			ARG_SWITCH,	debug_all,			NULL,			0, 0 },
 	{ "--debug=",			ARG_STRING,	debug_select,			NULL,			0, 0 },
-	{ "--disable-opencl",		ARG_SWITCH,	NULL,				&ipret_disable_opencl,	0, 0 },
 	{ "--dump-",			ARG_STRING,	dump_select,			NULL,			0, 0 },
 	{ "--fast-math",		ARG_SWITCH,	fast_math_all,			NULL,			0, 0 },
 	{ "--fast-math=",		ARG_STRING,	fast_math_select,		NULL,			0, 0 },
@@ -254,6 +254,7 @@ static const char *help_strings[] = {
 	cg-optimize	disable the machine code optimizer","\
 	cg-traps	disable traps on architectures that use them","\
 	cg-thumb	disable thumb2 instruction set on arm","\
+	opencl		disable OpenCL support","\
 --compile		compile the whole program and don't run it","\
 --compile-run		compile the whole program and run it","\
 --debug			enable all debugging options","\
@@ -269,7 +270,6 @@ static const char *help_strings[] = {
 	thread		enable thread debugging","\
 	handles		enable handle debugging","\
 	objects		enable mutex, mutex-errorcheck, cond, thread, handles","\
---disable-opencl	disable OpenCL support","\
 --dump-code		write the generated machine code to \"dump.s\"","\
 --dump-opencl		write the generated OpenCL code to stderr","\
 --dump-pcode		write the generated pcode code to stderr","\

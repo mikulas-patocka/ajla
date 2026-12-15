@@ -673,7 +673,7 @@ int_default_t ipret_system_property(int_default_t idx)
 			result = ipret_verify_timeout;
 			break;
 		case SystemProperty_OpenCL_Device:
-			result = ipret_disable_opencl ? -1 : (int32_t)ipret_opencl_device;
+			result = unlikely((chicken & CHICKEN_OPENCL) != 0) ? -1 : (int32_t)ipret_opencl_device;
 			break;
 		default:
 			return -1;
