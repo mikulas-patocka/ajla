@@ -84,6 +84,7 @@
 #define ARM_POP			0x08bd0000U
 #define ARM_PUSH		0x092d0000U
 #define ARM_B			0x0a000000U
+#define ARM_BL			0x0b000000U
 
 #define  ARM_V_D			0x00000100U
 #define ARM_VSTR		0x0d000a00U
@@ -217,6 +218,7 @@
 #define T2_ALU_IMM		0xf0000000U
 #define T2_BCC			0xf0008000U
 #define T2_B			0xf0009000U
+#define T2_BL			0xf000d000U
 #define T2_MOV_IMM		0xf04f0000U
 #define T2_MVN_IMM		0xf06f0000U
 #define T2_ADD_IMM12		0xf2000000U
@@ -1614,15 +1616,15 @@ static bool attr_w cgen_fp_cvt(struct codegen_context *ctx, unsigned from_op_siz
 	return true;
 }
 
-static bool attr_w cgen_jmp(struct codegen_context *ctx, unsigned length)
+static bool attr_w cgen_jmp(struct codegen_context *ctx, unsigned length, bool call)
 {
 	if (!ARM_T2) {
 		if (unlikely(length != JMP_SHORTEST))
 			internal(file_line, "cgen_jmp: invalid length %u", length);
 		g(add_relocation(ctx, length, 0, NULL));
-		cgen_arm(ARM_ALWAYS | ARM_B);
+		cgen_arm(ARM_ALWAYS | (!call ? ARM_B : ARM_BL));
 	} else {
-		if (length <= JMP_SHORT) {
+		if (length <= JMP_SHORT && !call) {
 			length = JMP_SHORT;
 		} else {
 			length = JMP_EXTRA_LONG;
@@ -1631,7 +1633,7 @@ static bool attr_w cgen_jmp(struct codegen_context *ctx, unsigned length)
 		if (length == JMP_SHORT)
 			cgen_t1(T1_B);
 		else
-			cgen_t2(T2_B);
+			cgen_t2(!call ? T2_B : T2_BL);
 	}
 	return true;
 }
@@ -1869,9 +1871,18 @@ static bool attr_w cgen_insn(struct codegen_context *ctx, uint32_t insn)
 			else
 				cgen_t1(T1_NOP);
 			return true;
+		case INSN_RET: {
+			uint8_t pc = R_PCN;
+			uint8_t lr = R_LR;
+			g(cgen_mov_args(ctx, 0, ARM_ALWAYS, OP_SIZE_ADDRESS, false, &pc, &lr));
+			return true;
+		}
 		case INSN_ARM_PUSH:
 		case INSN_ARM_POP:
 			g(cgen_arm_push_pop(ctx, insn_opcode(insn) == INSN_ARM_POP));
+			return true;
+		case INSN_CALL:
+			g(cgen_jmp(ctx, insn_jump_size(insn), true));
 			return true;
 		case INSN_CALL_INDIRECT:
 			g(cgen_call_indirect(ctx));
@@ -1964,7 +1975,7 @@ static bool attr_w cgen_insn(struct codegen_context *ctx, uint32_t insn)
 			g(cgen_fp_cvt(ctx, insn_op_size(insn), insn_aux(insn)));
 			return true;
 		case INSN_JMP:
-			g(cgen_jmp(ctx, insn_jump_size(insn)));
+			g(cgen_jmp(ctx, insn_jump_size(insn), false));
 			return true;
 		case INSN_JMP_COND:
 			g(cgen_jmp_cond(ctx, insn_aux(insn), insn_jump_size(insn)));
