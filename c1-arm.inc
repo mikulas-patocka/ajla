@@ -394,6 +394,9 @@ static bool is_direct_const(int64_t imm, unsigned purpose, unsigned size)
 			break;
 		case IMM_PURPOSE_ADD:
 		case IMM_PURPOSE_SUB:
+			if (ARM_T2 && imm >= 0 && imm < 0x1000)
+				return true;
+			/*-fallthrough*/
 		case IMM_PURPOSE_ADC_SBB:
 		case IMM_PURPOSE_CMP:
 		case IMM_PURPOSE_CMP_LOGICAL:
