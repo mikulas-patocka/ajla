@@ -87,8 +87,12 @@
 #define ARM_BL			0x0b000000U
 
 #define  ARM_V_D			0x00000100U
+#define ARM_VSTM		0x0c000a00U
+#define ARM_VLDM		0x0c100a00U
+#define ARM_VPOP		0x0cbd0a00U
 #define ARM_VSTR		0x0d000a00U
 #define ARM_VLDR		0x0d100a00U
+#define ARM_VPUSH		0x0d2d0a00U
 #define ARM_VMOV_S32_R		0x0e000a10U
 #define ARM_VMOV_R_S32		0x0e100a10U
 #define ARM_VMUL		0x0e200a00U
@@ -192,8 +196,12 @@
 #define T2_PUSH			0xe92d0000U
 #define T2_ALU_REG		0xea000000U
 #define T2_MOV_REG		0xea4f0000U
+#define T2_VSTM			0xec000a00U
+#define T2_VLDM			0xec100a00U
+#define T2_VPOP			0xecbd0a00U
 #define T2_VSTR			0xed000a00U
 #define T2_VLDR			0xed100a00U
+#define T2_VPUSH		0xed2d0a00U
 #define T2_VMOV_S32_R		0xee000a10U
 #define T2_VMOV_R_S32		0xee100a10U
 #define T2_VMUL			0xee200a00U
@@ -362,6 +370,25 @@ static bool attr_w cgen_arm_push_pop(struct codegen_context *ctx, bool pop)
 	} else {
 		cgen_t2(mc);
 	}
+	return true;
+}
+
+static bool attr_w cgen_arm_vpush_vpop(struct codegen_context *ctx, bool pop)
+{
+	uint32_t mc;
+	if (!ARM_T2) {
+		mc = ARM_ALWAYS;
+		mc |= pop ? ARM_VPOP : ARM_VPUSH;
+	} else {
+		mc = pop ? T2_VPOP : T2_VPUSH;
+	}
+	mc |= ARM_V_D;
+	mc |= (uint32_t)8 << 12;
+	mc |= (uint32_t)16;
+	if (!ARM_T2)
+		cgen_arm(mc);
+	else
+		cgen_t2(mc);
 	return true;
 }
 
@@ -1880,6 +1907,10 @@ static bool attr_w cgen_insn(struct codegen_context *ctx, uint32_t insn)
 		case INSN_ARM_PUSH:
 		case INSN_ARM_POP:
 			g(cgen_arm_push_pop(ctx, insn_opcode(insn) == INSN_ARM_POP));
+			return true;
+		case INSN_ARM_VPUSH:
+		case INSN_ARM_VPOP:
+			g(cgen_arm_vpush_vpop(ctx, insn_opcode(insn) == INSN_ARM_VPOP));
 			return true;
 		case INSN_CALL:
 			g(cgen_jmp(ctx, insn_jump_size(insn), true));

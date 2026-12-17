@@ -645,6 +645,33 @@ static void identify_insn(struct codegen_context *ctx, uint8_t *ptr, struct insn
 			reg_map_set(&d->rd, R_MEMORY_FRAME);
 			d->barrier = true;
 			break;
+		case INSN_ARM_VPUSH:
+			reg_map_set(&d->rd, FDR_16);
+			reg_map_set(&d->rd, FDR_18);
+			reg_map_set(&d->rd, FDR_20);
+			reg_map_set(&d->rd, FDR_22);
+			reg_map_set(&d->rd, FDR_24);
+			reg_map_set(&d->rd, FDR_26);
+			reg_map_set(&d->rd, FDR_28);
+			reg_map_set(&d->rd, FDR_30);
+			reg_map_set(&d->rd, R_SP);
+			reg_map_set(&d->wr, R_SP);
+			reg_map_set(&d->rd, R_MEMORY);
+			reg_map_set(&d->wr, R_MEMORY);
+			break;
+		case INSN_ARM_VPOP:
+			reg_map_set(&d->wr, FDR_16);
+			reg_map_set(&d->wr, FDR_18);
+			reg_map_set(&d->wr, FDR_20);
+			reg_map_set(&d->wr, FDR_22);
+			reg_map_set(&d->wr, FDR_24);
+			reg_map_set(&d->wr, FDR_26);
+			reg_map_set(&d->wr, FDR_28);
+			reg_map_set(&d->wr, FDR_30);
+			reg_map_set(&d->rd, R_SP);
+			reg_map_set(&d->wr, R_SP);
+			reg_map_set(&d->rd, R_MEMORY);
+			break;
 #endif
 #ifdef ARCH_S390
 		case INSN_S390_PUSH: {
