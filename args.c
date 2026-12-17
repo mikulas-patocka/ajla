@@ -81,6 +81,8 @@ next_param:
 		chicken |= CHICKEN_CG_MUST_BE_DATA;
 	else if (l == 5 && !strncmp(str, "cg-ra", l))
 		chicken |= CHICKEN_CG_RA;
+	else if (l == 9 && !strncmp(str, "cg-fusion", l))
+		chicken |= CHICKEN_CG_FUSION;
 	else if (l == 11 && !strncmp(str, "cg-optimize", l))
 		chicken |= CHICKEN_CG_OPTIMIZE;
 	else if (l == 8 && !strncmp(str, "cg-traps", l))
@@ -251,6 +253,7 @@ static const char *help_strings[] = {
 	cg-must-be-flat	disable the optimization for flat variables","\
 	cg-must-be-data	disable the optimization for data variables","\
 	cg-ra		disable the register allocator","\
+	cg-fusion	disable compare+jump fusion","\
 	cg-optimize	disable the machine code optimizer","\
 	cg-traps	disable traps on architectures that use them","\
 	cg-thumb	disable thumb2 instruction set on arm","\

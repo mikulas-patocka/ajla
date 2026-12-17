@@ -27,6 +27,7 @@ Ajla arguments:
 	cg-must-be-flat	disable the optimization for flat variables
 	cg-must-be-data	disable the optimization for data variables
 	cg-ra		disable the register allocator
+	cg-fusion	disable compare+jump fusion
 	cg-optimize	disable the machine code optimizer
 	cg-traps	disable traps on architectures that use them
 	cg-thumb	disable thumb2 instruction set on arm

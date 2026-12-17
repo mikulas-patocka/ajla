@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024 Mikulas Patocka
+ * Copyright (C) 2024 - 2026 Mikulas Patocka
  *
  * This file is part of Ajla.
  *
@@ -24,10 +24,11 @@
 #define CHICKEN_CG_MUST_BE_FLAT	0x00000004
 #define CHICKEN_CG_MUST_BE_DATA	0x00000008
 #define CHICKEN_CG_RA		0x00000010
-#define CHICKEN_CG_OPTIMIZE	0x00000020
-#define CHICKEN_CG_TRAPS	0x00000040
-#define CHICKEN_CG_THUMB	0x00000080
-#define CHICKEN_OPENCL		0x00000100
+#define CHICKEN_CG_FUSION	0x00000020
+#define CHICKEN_CG_OPTIMIZE	0x00000040
+#define CHICKEN_CG_TRAPS	0x00000080
+#define CHICKEN_CG_THUMB	0x00000100
+#define CHICKEN_OPENCL		0x00000200
 typedef uint16_t chicken_mask_t;
 extern chicken_mask_t chicken;
 

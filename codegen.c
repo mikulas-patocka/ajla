@@ -1436,6 +1436,11 @@ static bool attr_w gen_fused_binary(struct codegen_context *ctx, unsigned mode, 
 
 	*failed = false;
 
+	if (unlikely((chicken & CHICKEN_CG_FUSION) != 0)) {
+		*failed = true;
+		goto fail;
+	}
+
 next_code:
 	code = get_code(ctx);
 	ctx->arg_mode = code / OPCODE_MODE_MULT;
