@@ -213,6 +213,10 @@ typedef uint64_t it;
 #define S390_IC			0x430000000000ULL
 #define S390_ICY		0xe30000000073ULL
 
+#define S390_LZER		0xb37400000000ULL
+#define S390_LZDR		0xb37500000000ULL
+#define S390_LZXR		0xb37600000000ULL
+
 #define S390_LCEBR		0xb30300000000ULL
 #define S390_LCDBR		0xb31300000000ULL
 #define S390_LCXBR		0xb34300000000ULL
@@ -1739,6 +1743,26 @@ invl:
 	return false;
 }
 
+static bool attr_w cgen_fp_ldc(struct codegen_context *ctx, unsigned size)
+{
+	it code;
+	uint8_t *arg1 = ctx->code_position;
+	ctx->code_position = arg1 + arg_size(*arg1);
+	if (size != OP_SIZE_4 && size != OP_SIZE_8 && size != OP_SIZE_16)
+		goto invl;
+	if (unlikely(!reg_is_fp(arg1[0])))
+		goto invl;
+
+	code = size == OP_SIZE_4 ? S390_LZER : size == OP_SIZE_8 ? S390_LZDR : S390_LZXR;
+
+	code |= (it)(arg1[0] & 0xf) << 20;
+	g(cgen_s390(ctx, code));
+	return true;
+invl:
+	internal(file_line, "cgen_fp_ldc: invalid arguments %u, %02x", size, *arg1);
+	return false;
+}
+
 static bool attr_w cgen_fp_cmp(struct codegen_context *ctx, unsigned size)
 {
 	uint8_t *arg1 = ctx->code_position;
@@ -2369,6 +2393,11 @@ static bool attr_w cgen_insn(struct codegen_context *ctx, uint32_t insn)
 			return true;
 		case INSN_MEMSET:
 			g(cgen_memset(ctx));
+			return true;
+		case INSN_FP_LDC:
+			if (unlikely(insn_aux(insn) != 0))
+				goto invalid_insn;
+			g(cgen_fp_ldc(ctx, insn_op_size(insn)));
 			return true;
 		case INSN_FP_CMP:
 			g(cgen_fp_cmp(ctx, insn_op_size(insn)));

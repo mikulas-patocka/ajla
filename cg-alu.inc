@@ -3166,7 +3166,7 @@ static bool attr_w gen_real_constant(struct codegen_context *ctx, const struct t
 	if (slot_is_register(ctx, slot_r)) {
 		unsigned addr_reg;
 		int64_t addr_offset;
-#if defined(ARCH_SH4)
+#if defined(ARCH_S390) || defined(ARCH_SH4)
 		if (const_idx >= 0) {
 			SET_FP_PRECISION(real_type);
 			gen_insn(INSN_FP_LDC, op_size, const_idx, 0);

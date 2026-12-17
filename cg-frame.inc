@@ -158,6 +158,14 @@ crash:
 
 static int get_known_constant(struct codegen_context attr_unused *ctx, unsigned attr_unused size, frame_t attr_unused c)
 {
+#if defined(ARCH_S390)
+	static const uint8_t z[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+	uint8_t *ptr = cast_ptr(uint8_t *, ctx->fn) + c;
+	if (size == OP_SIZE_4 || size == OP_SIZE_8 || size == OP_SIZE_16) {
+		if (!memcmp(ptr, z, 1U << size))
+			return 0;
+	}
+#endif
 #if defined(ARCH_SH4)
 static const uint32_t x87_builtin_consts_real32[] = {
 	0x00000000UL,
