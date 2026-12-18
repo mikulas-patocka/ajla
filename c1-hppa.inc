@@ -31,7 +31,7 @@
 #if defined(ARCH_PARISC64)
 #define OP_SIZE_NATIVE			OP_SIZE_8
 #else
-#define OP_SIZE_NATIVE			(cpu_test_feature(CPU_FEATURE_pa20) ? OP_SIZE_8 : OP_SIZE_4)
+#define OP_SIZE_NATIVE			(PA_20 && cpu_test_feature(CPU_FEATURE_pa20) ? OP_SIZE_8 : OP_SIZE_4)
 #endif
 
 #ifdef ARCH_PARISC32
