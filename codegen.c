@@ -1401,10 +1401,15 @@ static bool attr_w gen_registers(struct codegen_context *ctx)
 		reg = allocate_register(&index_saved, &index_volatile, &index_address, &index_bool, &index_fp_saved, &index_fp_volatile, &index_vector_volatile, &index_fp_x87, t);
 		if (reg >= 0) {
 			if (!reg_is_x87(reg) && !reg_is_saved(reg)) {
-				if (reg_is_fp(reg))
+				if (reg_is_fp(reg)) {
 					n_frs++;
-				else
+#if defined(ARCH_S390)
+					if (t->size >= 16)
+						n_frs++;
+#endif
+				} else {
 					n_grs++;
+				}
 			}
 			ctx->registers[v] = reg;
 			if (reg_is_x87(reg)) {
