@@ -16,22 +16,16 @@
  * Ajla. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#define feature_name		pa20_32bit
 #ifdef ARCH_PARISC32
+
+#define feature_name		pa20_32bit
 #define static_test_pa20_32bit	0
 #define dynamic_test		(qemu || parisc_detect_20())
-#else
-#define static_test_pa20_32bit	1
-#define dynamic_test		1
-#endif
 #include "asm-1.inc"
 
 #define feature_name		pa20
-#ifdef ARCH_PARISC32
 #define static_test_pa20	0
 #define dynamic_test		parisc_detect_20()
-#else
-#define static_test_pa20	1
-#define dynamic_test		1
-#endif
 #include "asm-1.inc"
+
+#endif
