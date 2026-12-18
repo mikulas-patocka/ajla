@@ -92,6 +92,7 @@ typedef char *dir_handle_t;
 typedef unsigned char sig_state_t;
 typedef unsigned signal_seq_t;
 
+#define qemu			false
 #define codegen_use_heap	true
 
 #define OS_HAS_DLOPEN
@@ -216,6 +217,7 @@ bool os_mprotect(void *ptr, size_t size, int prot, ajla_error_t *err);
 #define MAP_ALIGNED(x)		(32 * (x))
 #define MAP_ALIGNED_BITS(m)	((m) >> 5)
 
+#define qemu			false
 #define codegen_use_heap	true
 
 #define OS_HAS_DLOPEN
@@ -341,6 +343,7 @@ void *os_mremap(void *old_ptr, size_t old_size, size_t new_size, int flags, void
 #endif
 #endif
 
+extern bool qemu;
 #if !defined(OS_HAS_MMAP)
 #define codegen_use_heap	true
 #elif !defined(CODEGEN_USE_HEAP)

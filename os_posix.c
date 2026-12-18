@@ -117,6 +117,7 @@ static bool have_O_CLOEXEC_openat = false;
 
 dir_handle_t os_cwd;
 
+bool qemu = false;
 #ifndef codegen_use_heap
 bool codegen_use_heap = true;
 #endif
@@ -2040,7 +2041,6 @@ static void os_init_path_to_exe(void)
 #ifdef __linux__
 	char *ptexe = os_readlink(dir_none, "/proc/self/exe", &sink);
 	if (likely(ptexe != NULL)) {
-#ifndef codegen_use_heap
 		char *ptexe2;
 		dh = os_dir_open(dir_none, "/proc/self", 0, &sink);
 		if (dir_handle_is_valid(dh)) {
@@ -2053,13 +2053,16 @@ static void os_init_path_to_exe(void)
 						last_slash = ptexe2;
 					else
 						last_slash++;
-					if (!strncmp(last_slash, "qemu", 4))
+					if (!strncmp(last_slash, "qemu", 4)) {
+						qemu = true;
+#ifndef codegen_use_heap
 						codegen_use_heap = false;
+#endif
+					}
 				}
 				mem_free(ptexe2);
 			}
 		}
-#endif
 		if (likely(ptexe[0] == '/')) {
 			sep = 0;
 			for (i = 0; ptexe[i]; i++)
