@@ -258,7 +258,7 @@ static bool attr_w gen_upcall(struct codegen_context *ctx, unsigned offset, unsi
 	gen_one(RSP);
 	gen_eight(ARG_SPACE + ARG_OFFSET + 4);
 
-	gen_insn(INSN_CALL_INDIRECT, OP_SIZE_4, 0, 0);
+	gen_insn(INSN_CALL_INDIRECT, OP_SIZE_4, n_args, 0);
 	gen_one(ARG_ADDRESS_1);
 	gen_one(R_SCRATCH_A);
 	gen_eight(offset);

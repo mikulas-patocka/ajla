@@ -606,7 +606,7 @@ static bool attr_w gen_upcall(struct codegen_context *ctx, unsigned offset, unsi
 {
 	g(gen_get_upcall_pointer(ctx, offset, OP_SIZE_ADDRESS, R_SCRATCH_NA_1));
 
-	gen_insn(INSN_CALL_INDIRECT, OP_SIZE_8, 0, 0);
+	gen_insn(INSN_CALL_INDIRECT, OP_SIZE_8, n_args, 0);
 	gen_one(R_SCRATCH_NA_1);
 
 	g(gen_upcall_end(ctx, offset, n_args, unspill));

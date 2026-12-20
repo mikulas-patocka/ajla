@@ -431,7 +431,7 @@ static bool attr_w gen_upcall(struct codegen_context *ctx, unsigned offset, unsi
 	gen_one(R_GBR);
 	gen_one(R_0);
 
-	gen_insn(INSN_CALL_INDIRECT, OP_SIZE_4, 0, 0);
+	gen_insn(INSN_CALL_INDIRECT, OP_SIZE_4, n_args, 0);
 	gen_one(R_3);
 
 	gen_insn(INSN_MOV, OP_SIZE_4, 0, 0);

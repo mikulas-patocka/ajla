@@ -785,7 +785,7 @@ static void identify_insn(struct codegen_context *ctx, uint8_t *ptr, struct insn
 			break;
 		case INSN_CALL:
 			ptr += 4;
-			if (insn_aux(insn) == 2 || insn_aux(insn) == 3) {
+			if (insn_aux(insn) == 0x12 || insn_aux(insn) == 0x13) {
 				reg_map_set(&d->rd, R_SP);
 				reg_map_set(&d->wr, R_SP);
 #ifdef R_LR
@@ -798,13 +798,13 @@ static void identify_insn(struct codegen_context *ctx, uint8_t *ptr, struct insn
 				reg_map_set(&d->wr, R_CONST_HELPER);
 #endif
 			}
-			if (insn_aux(insn) == 2) {
+			if (insn_aux(insn) == 0x12) {
 				d->rd = reg_map_union(d->rd, ctx->opt_status->regs_spill);
 				reg_map_set(&d->rd, R_MEMORY_FRAME);
 				reg_map_set(&d->wr, R_MEMORY_FRAME);
 				break;
 			}
-			if (insn_aux(insn) == 3) {
+			if (insn_aux(insn) == 0x13) {
 				d->wr = reg_map_union(d->wr, ctx->opt_status->regs_spill);
 				reg_map_set(&d->rd, R_MEMORY_FRAME);
 				break;
@@ -818,7 +818,7 @@ static void identify_insn(struct codegen_context *ctx, uint8_t *ptr, struct insn
 		case INSN_CALL_INDIRECT:
 			ptr += arg_read(ctx, d, ptr, size);
 do_call:
-			if (insn_aux(insn) == 1) {
+			if (insn_aux(insn) == 0x10) {
 #ifdef ARCH_X86
 				reg_map_set(&d->rd, R_DX);
 				reg_map_set(&d->rd, R_CX);
@@ -826,10 +826,14 @@ do_call:
 #endif
 			} else {
 #if !defined(ARCH_M68K) && !defined(ARCH_X86_32)
-				reg_map_set(&d->rd, R_ARG0);
-				reg_map_set(&d->rd, R_ARG1);
-				reg_map_set(&d->rd, R_ARG2);
-				reg_map_set(&d->rd, R_ARG3);
+				if (insn_aux(insn) > 0)
+					reg_map_set(&d->rd, R_ARG0);
+				if (insn_aux(insn) > 1)
+					reg_map_set(&d->rd, R_ARG1);
+				if (insn_aux(insn) > 2)
+					reg_map_set(&d->rd, R_ARG2);
+				if (insn_aux(insn) > 3)
+					reg_map_set(&d->rd, R_ARG3);
 #endif
 			}
 #if defined(ARCH_IA64)
@@ -853,7 +857,7 @@ do_call:
 			reg_map_set(&d->wr, R_MEMORY);
 			reg_map_set(&d->rd, R_MEMORY_FRAME);
 			reg_map_set(&d->wr, R_MEMORY_FRAME);
-			if (insn_aux(insn) == 1)
+			if (insn_aux(insn) == 0x10)
 				d->wr = reg_map_union(d->wr, ctx->opt_status->regs_volatile_hacked);
 			else
 				d->wr = reg_map_union(d->wr, ctx->opt_status->regs_volatile);
@@ -2412,7 +2416,7 @@ gen_nd:
 				goto quash_two_rollback;
 		}
 #endif
-		if (insn_opcode(d1->insn) == INSN_CALL && insn_aux(d1->insn) == 3 && insn_opcode(d2->insn) == INSN_CALL && insn_aux(d2->insn) == 2) {
+		if (insn_opcode(d1->insn) == INSN_CALL && insn_aux(d1->insn) == 0x13 && insn_opcode(d2->insn) == INSN_CALL && insn_aux(d2->insn) == 0x12) {
 			if (likely(reg_map_is_empty(reg_map_intersection(d2->live_after, ctx->opt_status->regs_spill)))) {
 				goto quash_two_rollback;
 quash_two_rollback:

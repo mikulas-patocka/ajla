@@ -1152,7 +1152,7 @@ static bool attr_w gen_spill_multiple(struct codegen_context *ctx, frame_t *v, s
 		g(spill(ctx, v[i]));
 	}
 	if (call_spill) {
-		gen_insn(INSN_CALL, 0, 2, 0);
+		gen_insn(INSN_CALL, 0, 0x12, 0);
 		gen_label_ref(ctx->spill_label);
 	}
 	return true;
@@ -1170,7 +1170,7 @@ static bool attr_w gen_unspill_multiple(struct codegen_context *ctx, frame_t *v,
 		g(unspill(ctx, v[i]));
 	}
 	if (call_spill) {
-		gen_insn(INSN_CALL, 0, 3, 0);
+		gen_insn(INSN_CALL, 0, 0x13, 0);
 		gen_label_ref(ctx->unspill_label);
 	}
 	return true;
@@ -1200,7 +1200,7 @@ static bool attr_w gen_spill_all(struct codegen_context *ctx)
 	g(gen_spill_multiple(ctx, ctx->var_aux, n_vars));
 
 	if (call_spill) {
-		gen_insn(INSN_CALL, 0, 2, 0);
+		gen_insn(INSN_CALL, 0, 0x12, 0);
 		gen_label_ref(ctx->spill_label);
 	}
 	return true;
@@ -1231,7 +1231,7 @@ static bool attr_w gen_unspill_all(struct codegen_context *ctx)
 	g(gen_unspill_multiple(ctx, ctx->var_aux, n_vars));
 
 	if (call_unspill) {
-		gen_insn(INSN_CALL, 0, 3, 0);
+		gen_insn(INSN_CALL, 0, 0x13, 0);
 		gen_label_ref(ctx->unspill_label);
 	}
 
@@ -1282,7 +1282,7 @@ static bool attr_w gen_upcall_start(struct codegen_context *ctx, unsigned offset
 
 	if (do_spill) {
 		if (ctx->spill_label) {
-			gen_insn(INSN_CALL, 0, 2, 0);
+			gen_insn(INSN_CALL, 0, 0x12, 0);
 			gen_label_ref(ctx->spill_label);
 			goto spill_x87;
 		}
@@ -1329,7 +1329,7 @@ static bool attr_w gen_upcall_end(struct codegen_context *ctx, unsigned attr_unu
 	if (do_unspill) {
 		g(gen_unspill_x87(ctx));
 		if (ctx->unspill_label) {
-			gen_insn(INSN_CALL, 0, 3, 0);
+			gen_insn(INSN_CALL, 0, 0x13, 0);
 			gen_label_ref(ctx->unspill_label);
 			goto upcall_end;
 		}
