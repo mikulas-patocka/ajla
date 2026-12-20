@@ -1162,7 +1162,7 @@ static bool attr_w gen_unspill_multiple(struct codegen_context *ctx, frame_t *v,
 {
 	bool call_spill = false;
 	size_t i;
-	for (i = 0; i < l; i++) {
+	for (i = l; i--;) {
 		if (ctx->unspill_label && !reg_is_saved(ctx->registers[v[i]])) {
 			call_spill = true;
 			continue;
@@ -1337,10 +1337,8 @@ static bool attr_w gen_upcall_end(struct codegen_context *ctx, unsigned attr_unu
 		if (ctx->n_pushes & 1) {
 			reg_to_pop = R_CX;
 		}
-		for (i = ctx->need_spill_l; i;) {
-			unsigned reg;
-			i--;
-			reg = ctx->registers[ctx->need_spill[i]];
+		for (i = ctx->need_spill_l; i--;) {
+			unsigned reg = ctx->registers[ctx->need_spill[i]];
 			if (!reg_is_fp(reg)) {
 				if (ctx->upcall_hacked_abi && !reg_is_saved(reg))
 					continue;
@@ -1353,7 +1351,7 @@ static bool attr_w gen_upcall_end(struct codegen_context *ctx, unsigned attr_unu
 			}
 		}
 		ajla_assert_lo(reg_to_pop == -1, (file_line, "gen_upcall_end: reg_to_pop mismatch"));
-		for (i = 0; i < ctx->need_spill_l; i++) {
+		for (i = ctx->need_spill_l; i--;) {
 			unsigned reg = ctx->registers[ctx->need_spill[i]];
 			if (reg_is_fp(reg))
 				g(unspill(ctx, ctx->need_spill[i]));
