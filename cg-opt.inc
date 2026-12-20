@@ -2403,6 +2403,15 @@ gen_nd:
 			d2->quash = true;
 			continue;
 		}
+		if (insn_opcode(d1->insn) == INSN_POP && insn_opcode(d2->insn) == INSN_PUSH && insn_op_size(d1->insn) == insn_op_size(d2->insn) && d1->start[4] < ARG_REGS_MAX && d1->start[4] == d2->start[4]) {
+			if (likely(!reg_map_is_set(d2->live_after, d1->start[4]))) {
+				d1->quash = true;
+				d2->quash = true;
+				if (likely(i > 0))
+					i--;
+				goto retry;
+			}
+		}
 #endif
 
 		k = j + 1;
