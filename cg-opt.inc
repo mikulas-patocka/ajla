@@ -2407,6 +2407,10 @@ gen_nd:
 			if (likely(!reg_map_is_set(d2->live_after, d1->start[4])))
 				goto quash_two_rollback;
 		}
+		if (insn_opcode(d1->insn) == INSN_POP2 && insn_opcode(d2->insn) == INSN_PUSH2 && insn_op_size(d1->insn) == insn_op_size(d2->insn) && d1->start[4] < ARG_REGS_MAX && d1->start[5] < ARG_REGS_MAX && d1->start[5] == d2->start[4] && d1->start[4] == d2->start[5]) {
+			if (likely(!reg_map_is_set(d2->live_after, d1->start[4])) && likely(!reg_map_is_set(d2->live_after, d1->start[5])))
+				goto quash_two_rollback;
+		}
 #endif
 		if (insn_opcode(d1->insn) == INSN_CALL && insn_aux(d1->insn) == 3 && insn_opcode(d2->insn) == INSN_CALL && insn_aux(d2->insn) == 2) {
 			if (likely(reg_map_is_empty(reg_map_intersection(d2->live_after, ctx->opt_status->regs_spill)))) {
