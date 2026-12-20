@@ -2528,12 +2528,6 @@ static bool attr_w gen_epilogues(struct codegen_context *ctx)
 	escape_label = alloc_label(ctx);
 	if (unlikely(!escape_label))
 		return false;
-#if defined(ARCH_PARISC)
-	if (ctx->call_label) {
-		gen_label(ctx->call_label);
-		g(gen_call_millicode(ctx));
-	}
-#endif
 	if (ctx->reload_label) {
 		gen_label(ctx->reload_label);
 		gen_insn(INSN_MOV, i_size(OP_SIZE_ADDRESS), 0, 0);
@@ -2566,6 +2560,12 @@ static bool attr_w gen_epilogues(struct codegen_context *ctx)
 			gen_label_ref(ce->nospill ? ctx->nospill_label : escape_label);
 		}
 	}
+#if defined(ARCH_PARISC)
+	if (ctx->call_label) {
+		gen_label(ctx->call_label);
+		g(gen_call_millicode(ctx));
+	}
+#endif
 	if (ctx->unspill_label) {
 		size_t i;
 		gen_label(ctx->unspill_label);
