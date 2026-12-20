@@ -639,7 +639,7 @@ static bool attr_w gen_callback_trampoline(struct codegen_context *ctx)
 	gen_one(R_SCRATCH_B);
 	gen_one(R_SCRATCH_1);
 
-	gen_insn(INSN_CALL_INDIRECT, 0, 0, 0);
+	gen_insn(INSN_CALL_INDIRECT, OP_SIZE_8, 0, 0);
 	gen_one(R_SCRATCH_B);
 
 	gen_insn(INSN_MOV, OP_SIZE_ADDRESS, 0, 0);
