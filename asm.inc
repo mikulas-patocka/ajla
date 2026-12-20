@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024, 2025 Mikulas Patocka
+ * Copyright (C) 2024 - 2026 Mikulas Patocka
  *
  * This file is part of Ajla.
  *
@@ -23,7 +23,7 @@
 #include "asm-arm.inc"
 #endif
 #ifdef ARCH_ARM64
-#include "asm-arm64.inc"
+#include "asm-a64.inc"
 #endif
 #ifdef ARCH_IA64
 #include "asm-ia64.inc"
