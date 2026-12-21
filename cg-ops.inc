@@ -148,7 +148,7 @@ static bool attr_w gen_box_move_copy(struct codegen_context *ctx, code_t code, f
 	return true;
 }
 
-static bool attr_w gen_dereference(struct codegen_context *ctx, frame_t slot_1, bool clear)
+static bool attr_w gen_dereference(struct codegen_context *ctx, frame_t slot_1, bool clear, bool op_bnd)
 {
 	bool need_bit_test;
 	uint32_t label_id;
@@ -158,6 +158,8 @@ static bool attr_w gen_dereference(struct codegen_context *ctx, frame_t slot_1, 
 	if (need_bit_test) {
 		if (unlikely(!(label_id = alloc_label(ctx))))
 			return false;
+		if (op_bnd)
+			ctx->label_flags[label_id] |= LABEL_OP_BOUNDARY;
 		g(gen_test_1(ctx, R_FRAME, slot_1, 0, label_id, true, TEST_CLEAR));
 	} else {
 		g(gen_set_1(ctx, R_FRAME, slot_1, 0, false));
@@ -518,7 +520,7 @@ static bool attr_w gen_select_ptr(struct codegen_context *ctx, frame_t slot_1, f
 
 	g(gen_frame_get_pointer(ctx, slot_2, (flags & OPCODE_FLAG_FREE_ARGUMENT_2) != 0, R_SAVED_1));
 	if (flags & OPCODE_FLAG_FREE_ARGUMENT_3)
-		g(gen_dereference(ctx, slot_3, true));
+		g(gen_dereference(ctx, slot_3, true, false));
 	gen_insn(INSN_JMP, 0, 0, 0);
 	gen_label_ref(label_y);
 
@@ -526,7 +528,7 @@ static bool attr_w gen_select_ptr(struct codegen_context *ctx, frame_t slot_1, f
 	flag_set_unknown(ctx, slot_2);
 	flag_set_unknown(ctx, slot_3);
 	if (flags & OPCODE_FLAG_FREE_ARGUMENT_2)
-		g(gen_dereference(ctx, slot_2, true));
+		g(gen_dereference(ctx, slot_2, true, false));
 	g(gen_frame_get_pointer(ctx, slot_3, (flags & OPCODE_FLAG_FREE_ARGUMENT_3) != 0, R_SAVED_1));
 
 	gen_label(label_y);

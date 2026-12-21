@@ -1950,7 +1950,7 @@ take_borrowed_done:
 			case OPCODE_DEREFERENCE:
 			case OPCODE_DEREFERENCE_CLEAR: {
 				get_one(ctx, &slot_1);
-				g(gen_dereference(ctx, slot_1, code == OPCODE_DEREFERENCE_CLEAR));
+				g(gen_dereference(ctx, slot_1, code == OPCODE_DEREFERENCE_CLEAR, true));
 				continue;
 			}
 			case OPCODE_SELECT_FLAT: {
