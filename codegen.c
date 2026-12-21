@@ -225,6 +225,11 @@ static uint64_t dump_seq = 0;
 #define MOV_MASK_32_64			0x5
 #define MOV_MASK_52_64			0x6
 
+#define CALL_ARGS			0x07
+#define CALL_HACKED_ABI			0x08
+#define CALL_SPILL			0x10
+#define CALL_UNSPILL			0x11
+
 #define JMP_SHORTEST			0x0000
 #define JMP_SHORT			0x0001
 #define JMP_LONG			0x0002

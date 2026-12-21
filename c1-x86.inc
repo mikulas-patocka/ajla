@@ -705,7 +705,7 @@ static bool attr_w gen_upcall(struct codegen_context *ctx, unsigned offset, unsi
 	gen_insn(INSN_CALL_INDIRECT, OP_SIZE_8, n_args, 0);
 	gen_one(R_AX);
 #else
-	gen_insn(INSN_CALL_INDIRECT, OP_SIZE_8, ctx->upcall_hacked_abi ? 0x10 : n_args, 0);
+	gen_insn(INSN_CALL_INDIRECT, OP_SIZE_8, ctx->upcall_hacked_abi * CALL_HACKED_ABI + n_args, 0);
 	gen_one(ARG_ADDRESS_1);
 	gen_one(R_UPCALL);
 	gen_eight(offset);
