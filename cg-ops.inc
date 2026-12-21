@@ -2601,7 +2601,7 @@ static bool attr_w gen_array_fill(struct codegen_context *ctx, frame_t slot_1, f
 	if (unlikely((flags & OPCODE_ARRAY_FILL_FLAG_SPARSE) != 0)) {
 		uint32_t get_ptr_label, got_ptr_label;
 
-		get_ptr_label = alloc_label(ctx, 0);
+		get_ptr_label = alloc_label(ctx, LABEL_OP_BOUNDARY);
 		if (unlikely(!get_ptr_label))
 			return false;
 
