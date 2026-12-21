@@ -675,13 +675,13 @@ static bool attr_w gen_load_fn_or_curry(struct codegen_context *ctx, frame_t fn_
 		frame_t arg_slot = ctx->args[i].slot;
 		const struct type *t = get_type_of_local(ctx, arg_slot);
 		uint32_t skip_flat_label, set_ptr_label, next_arg_label;
-		skip_flat_label = alloc_label(ctx, 0);
+		skip_flat_label = alloc_label(ctx, LABEL_SKIPCALL);
 		if (unlikely(!skip_flat_label))
 			return false;
 		set_ptr_label = alloc_label(ctx, 0);
 		if (unlikely(!set_ptr_label))
 			return false;
-		next_arg_label = alloc_label(ctx, 0);
+		next_arg_label = alloc_label(ctx, LABEL_SKIPCALL);
 		if (unlikely(!next_arg_label))
 			return false;
 		if (TYPE_IS_FLAT(t)) {
@@ -945,13 +945,13 @@ static bool attr_w gen_call(struct codegen_context *ctx, code_t code, frame_t fn
 		const struct type *t = get_type_of_local(ctx, src_arg->slot);
 		uint32_t non_flat_label, thunk_label, next_arg_label;
 		unsigned reg;
-		non_flat_label = alloc_label(ctx, 0);
+		non_flat_label = alloc_label(ctx, LABEL_OP_BOUNDARY);
 		if (unlikely(!non_flat_label))
 			return false;
-		thunk_label = alloc_label(ctx, 0);
+		thunk_label = alloc_label(ctx, LABEL_OP_BOUNDARY);
 		if (unlikely(!thunk_label))
 			return false;
-		next_arg_label = alloc_label(ctx, 0);
+		next_arg_label = alloc_label(ctx, LABEL_OP_BOUNDARY);
 		if (unlikely(!next_arg_label))
 			return false;
 		if (TYPE_IS_FLAT(t)) {
