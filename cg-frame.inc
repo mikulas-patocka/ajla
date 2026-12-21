@@ -1043,7 +1043,7 @@ static bool attr_w gen_frame_set_cond(struct codegen_context *ctx, unsigned size
 	if (!(ARCH_HAS_CMOV & 0x1)) {
 		uint32_t label;
 		g(gen_load_constant(ctx, target, 1));
-		label = alloc_label(ctx);
+		label = alloc_label(ctx, 0);
 		if (unlikely(!label))
 			return false;
 		gen_insn(INSN_JMP_COND, i_size_cmp(size), cond, 0);

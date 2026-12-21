@@ -1133,7 +1133,7 @@ static bool attr_w gen_cmov(struct codegen_context *ctx, unsigned op_size, unsig
 		gen_one(reg);
 		*label = 0;
 	} else {
-		*label = alloc_label(ctx);
+		*label = alloc_label(ctx, 0);
 		if (unlikely(!*label))
 			return false;
 		gen_insn(INSN_JMP_COND, op_size, cond ^ 1, 0);

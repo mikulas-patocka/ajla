@@ -1022,14 +1022,14 @@ do_divide: {
 		div_op_size = OP_SIZE_4;
 #endif
 		if (mode == MODE_FIXED) {
-			label_skip = alloc_label(ctx);
+			label_skip = alloc_label(ctx, 0);
 			if (unlikely(!label_skip))
 				return false;
-			label_end = alloc_label(ctx);
+			label_end = alloc_label(ctx, 0);
 			if (unlikely(!label_end))
 				return false;
 			if (sgn) {
-				label_skip2 = alloc_label(ctx);
+				label_skip2 = alloc_label(ctx, 0);
 				if (unlikely(!label_skip2))
 					return false;
 			}
@@ -1046,7 +1046,7 @@ do_divide: {
 		if (sgn) {
 			uint64_t val;
 			uint32_t label_not_minus_1;
-			label_not_minus_1 = alloc_label(ctx);
+			label_not_minus_1 = alloc_label(ctx, 0);
 			if (unlikely(!label_not_minus_1))
 				return false;
 
@@ -1138,7 +1138,7 @@ do_divide: {
 		have_mod = true;
 		div_op_size = maximum(op_size, OP_SIZE_4);
 #endif
-		label_end = alloc_label(ctx);
+		label_end = alloc_label(ctx, 0);
 		if (unlikely(!label_end))
 			return false;
 
@@ -1158,7 +1158,7 @@ do_divide: {
 			if (sgn) {
 				uint64_t val;
 				uint32_t label_not_minus_1;
-				label_not_minus_1 = alloc_label(ctx);
+				label_not_minus_1 = alloc_label(ctx, 0);
 				if (unlikely(!label_not_minus_1))
 					return false;
 
@@ -1180,7 +1180,7 @@ do_divide: {
 			if (sgn) {
 				uint64_t val;
 				uint32_t label_not_minus_1;
-				label_not_minus_1 = alloc_label(ctx);
+				label_not_minus_1 = alloc_label(ctx, 0);
 				if (unlikely(!label_not_minus_1))
 					return false;
 
@@ -2491,7 +2491,7 @@ do_bsf_bsr_popcnt: {
 				}
 			}
 			if (alu == ALU1_BSF) {
-				label_finish = alloc_label(ctx);
+				label_finish = alloc_label(ctx, 0);
 				if (unlikely(!label_finish))
 					return false;
 
@@ -2511,7 +2511,7 @@ do_bsf_bsr_popcnt: {
 				g(gen_3address_alu_imm(ctx, OP_SIZE_4, ALU_ADD, R_SCRATCH_1, R_SCRATCH_1, 8U << OP_SIZE_NATIVE, 0));
 			}
 			if (alu == ALU1_BSR) {
-				label_finish = alloc_label(ctx);
+				label_finish = alloc_label(ctx, 0);
 				if (unlikely(!label_finish))
 					return false;
 
@@ -4658,7 +4658,7 @@ static bool attr_w gen_is_exception(struct codegen_context *ctx, frame_t slot_1,
 	uint32_t no_ex_label, escape_label;
 	const struct type *type = get_type_of_local(ctx, slot_1);
 
-	no_ex_label = alloc_label(ctx);
+	no_ex_label = alloc_label(ctx, 0);
 	if (unlikely(!no_ex_label))
 		return false;
 	escape_label = alloc_escape_label(ctx);

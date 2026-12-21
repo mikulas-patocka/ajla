@@ -154,7 +154,7 @@ static bool attr_w gen_test_variable_content(struct codegen_context *ctx, frame_
 					frame_t v = ctx->var_aux[j];
 					unsigned reg;
 					uint32_t skip_label;
-					skip_label = alloc_label(ctx);
+					skip_label = alloc_label(ctx, 0);
 					if (unlikely(!skip_label))
 						return false;
 					g(gen_test_1(ctx, R_FRAME, v, 0, skip_label, true, TEST));
@@ -171,7 +171,7 @@ static bool attr_w gen_test_variable_content(struct codegen_context *ctx, frame_
 				uint32_t skip_label = 0;	/* avoid warning */
 				bool is_arg = da(ctx->fn,function)->local_variables_flags[v].is_argument;
 				if (is_arg) {
-					skip_label = alloc_label(ctx);
+					skip_label = alloc_label(ctx, 0);
 					if (unlikely(!skip_label))
 						return false;
 				}
@@ -401,7 +401,7 @@ static bool attr_w gen_frame_get_pointer(struct codegen_context *ctx, frame_t sl
 		flag_set(ctx, slot, false);
 	} else {
 		uint32_t skip_label;
-		skip_label = alloc_label(ctx);
+		skip_label = alloc_label(ctx, 0);
 		if (unlikely(!skip_label))
 			return false;
 		if (flag_is_set(ctx, slot)) {

@@ -814,12 +814,12 @@ static inline void get_two(struct codegen_context *ctx, frame_t *v1, frame_t *v2
 }
 
 
-static uint32_t alloc_label(struct codegen_context *ctx)
+static uint32_t alloc_label(struct codegen_context *ctx, uint8_t flags)
 {
 	uint32_t l = ctx->label_flags_size;
 	if (unlikely(!l))
 		return 0;
-	if (unlikely(!array_add_mayfail(uint8_t, &ctx->label_flags, &ctx->label_flags_size, 0, NULL, &ctx->err)))
+	if (unlikely(!array_add_mayfail(uint8_t, &ctx->label_flags, &ctx->label_flags_size, flags, NULL, &ctx->err)))
 		return 0;
 	return l;
 }
@@ -844,7 +844,7 @@ static struct cg_exit *alloc_undo_label(struct codegen_context *ctx)
 		return NULL;
 	if (unlikely(ce->undo_label != 0))
 		internal(file_line, "alloc_undo_label: undo label already allocated");
-	ce->undo_label = alloc_label(ctx);
+	ce->undo_label = alloc_label(ctx, 0);
 	if (unlikely(!ce->undo_label))
 		return NULL;
 	return ce;
@@ -856,10 +856,9 @@ static uint32_t alloc_escape_label_for_ip(struct codegen_context *ctx, const cod
 	if (!ce)
 		return 0;
 	if (!ce->escape_label) {
-		ce->escape_label = alloc_label(ctx);
+		ce->escape_label = alloc_label(ctx, LABEL_OP_BOUNDARY | LABEL_ESCAPE);
 		if (!ce->escape_label)
 			return 0;
-		ctx->label_flags[ce->escape_label] |= LABEL_OP_BOUNDARY | LABEL_ESCAPE;
 	}
 	return ce->escape_label;
 }
@@ -872,7 +871,7 @@ static uint32_t alloc_escape_label(struct codegen_context *ctx)
 static uint32_t attr_unused alloc_call_label(struct codegen_context *ctx)
 {
 	if (!ctx->call_label) {
-		ctx->call_label = alloc_label(ctx);
+		ctx->call_label = alloc_label(ctx, 0);
 	}
 	return ctx->call_label;
 }
@@ -880,7 +879,7 @@ static uint32_t attr_unused alloc_call_label(struct codegen_context *ctx)
 static uint32_t alloc_reload_label(struct codegen_context *ctx)
 {
 	if (!ctx->reload_label) {
-		ctx->reload_label = alloc_label(ctx);
+		ctx->reload_label = alloc_label(ctx, 0);
 	}
 	return ctx->reload_label;
 }
@@ -972,7 +971,7 @@ do {									\
 
 #define gen_label_ref(label_id)						\
 do {									\
-	(ctx)->label_flags[label_id] |= LABEL_USED;			\
+	ctx->label_flags[label_id] |= LABEL_USED;			\
 	gen_four(label_id);						\
 } while (0)
 
@@ -1427,10 +1426,10 @@ static bool attr_w gen_registers(struct codegen_context *ctx)
 		}
 	}
 	if (ARCH_SPILL_FUNCTION(n_grs, n_frs)) {
-		ctx->spill_label = alloc_label(ctx);
+		ctx->spill_label = alloc_label(ctx, 0);
 		if (unlikely(!ctx->spill_label))
 			return false;
-		ctx->unspill_label = alloc_label(ctx);
+		ctx->unspill_label = alloc_label(ctx, 0);
 		if (unlikely(!ctx->unspill_label))
 			return false;
 	}
@@ -1504,11 +1503,11 @@ static bool attr_w gen_function(struct codegen_context *ctx)
 {
 	ctx->current_position = da(ctx->fn,function)->code;
 
-	ctx->escape_nospill_label = alloc_label(ctx);
+	ctx->escape_nospill_label = alloc_label(ctx, 0);
 	if (unlikely(!ctx->escape_nospill_label))
 		return false;
 
-	ctx->nospill_label = alloc_label(ctx);
+	ctx->nospill_label = alloc_label(ctx, 0);
 	if (unlikely(!ctx->nospill_label))
 		return false;
 
@@ -1531,10 +1530,9 @@ static bool attr_w gen_function(struct codegen_context *ctx)
 
 		ip = ctx->instr_start - da(ctx->fn,function)->code;
 		if (likely(!ctx->code_labels[ip])) {
-			ctx->code_labels[ip] = alloc_label(ctx);
+			ctx->code_labels[ip] = alloc_label(ctx, LABEL_OP_BOUNDARY);
 			if (unlikely(!ctx->code_labels[ip]))
 				return false;
-			ctx->label_flags[ctx->code_labels[ip]] |= LABEL_OP_BOUNDARY;
 		}
 		gen_label(ctx->code_labels[ip]);
 
@@ -1929,7 +1927,7 @@ unconditional_escape:
 				get_one(ctx, &slot_1);
 				if (!da(ctx->fn,function)->local_variables_flags[slot_1].may_be_borrowed)
 					continue;
-				if (unlikely(!(label_id = alloc_label(ctx))))
+				if (unlikely(!(label_id = alloc_label(ctx, 0))))
 					return false;
 				if (flag_is_set(ctx, slot_1))
 					goto take_borrowed_done;
@@ -2084,7 +2082,7 @@ take_borrowed_done:
 				if (ctx->checkpoint_quick_entry) {
 					ajla_assert_lo(!ce[-1].entry_label, (file_line, "gen_function: entry label for call not allocated (%s)", da(ctx->fn,function)->function_name));
 					if (!n_vars && !ctx->unreachable) {
-						uint32_t fastret_label = alloc_label(ctx);
+						uint32_t fastret_label = alloc_label(ctx, 0);
 						if (unlikely(!fastret_label))
 							return false;
 						gen_label(fastret_label);
@@ -2104,7 +2102,7 @@ take_borrowed_done:
 					ctx->checkpoint_quick_entry = false;
 				}
 
-				entry_label = alloc_label(ctx);
+				entry_label = alloc_label(ctx, 0);
 				if (unlikely(!entry_label))
 					return false;
 				gen_label(entry_label);
@@ -2471,7 +2469,7 @@ static bool attr_w gen_entries(struct codegen_context *ctx)
 		struct cg_entry *ce = &ctx->entries[i];
 		if (ce->n_ret) {
 			arg_t j;
-			ce->test_and_entry_label = alloc_label(ctx);
+			ce->test_and_entry_label = alloc_label(ctx, 0);
 			if (unlikely(!ce->test_and_entry_label))
 				return false;
 			gen_label(ce->test_and_entry_label);
@@ -2483,7 +2481,7 @@ static bool attr_w gen_entries(struct codegen_context *ctx)
 					g(gen_set_1(ctx, R_FRAME, ce->ret_vars[j], 0, true));
 			}
 		} else if (ce->unreachable) {
-			ce->test_and_entry_label = alloc_label(ctx);
+			ce->test_and_entry_label = alloc_label(ctx, 0);
 			if (unlikely(!ce->test_and_entry_label))
 				return false;
 			gen_label(ce->test_and_entry_label);
@@ -2495,7 +2493,7 @@ static bool attr_w gen_entries(struct codegen_context *ctx)
 		} else if (ce->entry_label) {
 			if (ce->n_variables) {
 				size_t n;
-				ce->test_and_entry_label = alloc_label(ctx);
+				ce->test_and_entry_label = alloc_label(ctx, 0);
 				if (unlikely(!ce->test_and_entry_label))
 					return false;
 				gen_label(ce->test_and_entry_label);
@@ -2530,7 +2528,7 @@ static bool attr_w gen_epilogues(struct codegen_context *ctx)
 {
 	ip_t ip, cs;
 	uint32_t escape_label;
-	escape_label = alloc_label(ctx);
+	escape_label = alloc_label(ctx, 0);
 	if (unlikely(!escape_label))
 		return false;
 	if (ctx->reload_label) {

@@ -82,7 +82,7 @@ static bool attr_w gen_ref_move_copy(struct codegen_context *ctx, code_t code, f
 		flag_set(ctx, slot_1, false);
 	} else {
 		uint32_t label_id;
-		if (unlikely(!(label_id = alloc_label(ctx))))
+		if (unlikely(!(label_id = alloc_label(ctx, 0))))
 			return false;
 		if (flag_is_set(ctx, slot_1)) {
 			g(gen_set_1(ctx, R_FRAME, slot_1, 0, false));
@@ -156,10 +156,8 @@ static bool attr_w gen_dereference(struct codegen_context *ctx, frame_t slot_1, 
 		goto skip_dereference;
 	need_bit_test = !flag_is_set(ctx, slot_1);
 	if (need_bit_test) {
-		if (unlikely(!(label_id = alloc_label(ctx))))
+		if (unlikely(!(label_id = alloc_label(ctx, op_bnd * LABEL_OP_BOUNDARY))))
 			return false;
-		if (op_bnd)
-			ctx->label_flags[label_id] |= LABEL_OP_BOUNDARY;
 		g(gen_test_1(ctx, R_FRAME, slot_1, 0, label_id, true, TEST_CLEAR));
 	} else {
 		g(gen_set_1(ctx, R_FRAME, slot_1, 0, false));
@@ -283,7 +281,7 @@ static bool attr_w gen_select_flat(struct codegen_context *ctx, frame_t slot_1, 
 	unsigned r_scratch_3 = R_SCRATCH_3;
 	unsigned r_scratch_2 = R_SCRATCH_2;
 
-	label_x = alloc_label(ctx);
+	label_x = alloc_label(ctx, 0);
 	if (unlikely(!label_x))
 		return false;
 
@@ -295,7 +293,7 @@ static bool attr_w gen_select_flat(struct codegen_context *ctx, frame_t slot_1, 
 	}
 
 	if (slot_r != slot_3) {
-		label_y = alloc_label(ctx);
+		label_y = alloc_label(ctx, 0);
 		if (unlikely(!label_y))
 			return false;
 	} else {
@@ -502,11 +500,11 @@ static bool attr_w gen_select_ptr(struct codegen_context *ctx, frame_t slot_1, f
 	uint32_t label_x, label_y;
 	unsigned cond = COND_NE;
 
-	label_x = alloc_label(ctx);
+	label_x = alloc_label(ctx, 0);
 	if (unlikely(!label_x))
 		return false;
 
-	label_y = alloc_label(ctx);
+	label_y = alloc_label(ctx, 0);
 	if (unlikely(!label_y))
 		return false;
 
@@ -548,7 +546,7 @@ static bool attr_w gen_eval(struct codegen_context *ctx, frame_t slot_1)
 	if (unlikely(!escape_label))
 		return false;
 
-	skip_label = alloc_label(ctx);
+	skip_label = alloc_label(ctx, 0);
 	if (unlikely(!skip_label))
 		return false;
 
@@ -579,10 +577,9 @@ static bool attr_w gen_jump(struct codegen_context *ctx, int32_t jmp_offset, uns
 {
 	ip_t ip = (ctx->current_position - da(ctx->fn,function)->code) + (jmp_offset / (int)sizeof(code_t));
 	if (likely(!ctx->code_labels[ip])) {
-		ctx->code_labels[ip] = alloc_label(ctx);
+		ctx->code_labels[ip] = alloc_label(ctx, LABEL_OP_BOUNDARY);
 		if (unlikely(!ctx->code_labels[ip]))
 			return false;
-		ctx->label_flags[ctx->code_labels[ip]] |= LABEL_OP_BOUNDARY;
 	}
 	if (reg2 == -2U) {
 		g(gen_cmp_test_imm_jmp(ctx, INSN_CMP, i_size_cmp(op_size), reg1, imm, cond, ctx->code_labels[ip], R_SCRATCH_2, false));
@@ -678,13 +675,13 @@ static bool attr_w gen_load_fn_or_curry(struct codegen_context *ctx, frame_t fn_
 		frame_t arg_slot = ctx->args[i].slot;
 		const struct type *t = get_type_of_local(ctx, arg_slot);
 		uint32_t skip_flat_label, set_ptr_label, next_arg_label;
-		skip_flat_label = alloc_label(ctx);
+		skip_flat_label = alloc_label(ctx, 0);
 		if (unlikely(!skip_flat_label))
 			return false;
-		set_ptr_label = alloc_label(ctx);
+		set_ptr_label = alloc_label(ctx, 0);
 		if (unlikely(!set_ptr_label))
 			return false;
-		next_arg_label = alloc_label(ctx);
+		next_arg_label = alloc_label(ctx, 0);
 		if (unlikely(!next_arg_label))
 			return false;
 		if (TYPE_IS_FLAT(t)) {
@@ -948,13 +945,13 @@ static bool attr_w gen_call(struct codegen_context *ctx, code_t code, frame_t fn
 		const struct type *t = get_type_of_local(ctx, src_arg->slot);
 		uint32_t non_flat_label, thunk_label, next_arg_label;
 		unsigned reg;
-		non_flat_label = alloc_label(ctx);
+		non_flat_label = alloc_label(ctx, 0);
 		if (unlikely(!non_flat_label))
 			return false;
-		thunk_label = alloc_label(ctx);
+		thunk_label = alloc_label(ctx, 0);
 		if (unlikely(!thunk_label))
 			return false;
-		next_arg_label = alloc_label(ctx);
+		next_arg_label = alloc_label(ctx, 0);
 		if (unlikely(!next_arg_label))
 			return false;
 		if (TYPE_IS_FLAT(t)) {
@@ -1084,7 +1081,7 @@ static bool attr_w gen_call_indirect(struct codegen_context *ctx, code_t code, f
 	if (unlikely(!escape_label))
 		return false;
 
-	if (unlikely(!(unspill_escape_label = alloc_label(ctx))))
+	if (unlikely(!(unspill_escape_label = alloc_label(ctx, 0))))
 		return false;
 
 	g(gen_spill_all(ctx));
@@ -1126,9 +1123,9 @@ static bool attr_w gen_call_indirect(struct codegen_context *ctx, code_t code, f
 		if (TYPE_IS_FLAT(t)) {
 			const unsigned mbf_size = log_2(sizeof(uchar_efficient_t));
 			const unsigned f_size = log_2(sizeof(frame_t));
-			if (unlikely(!(fallback_label = alloc_label(ctx))))
+			if (unlikely(!(fallback_label = alloc_label(ctx, 0))))
 				return false;
-			if (unlikely(!(continue_label = alloc_label(ctx))))
+			if (unlikely(!(continue_label = alloc_label(ctx, 0))))
 				return false;
 
 			g(gen_test_1_cached(ctx, src_arg->slot, fallback_label));
@@ -1416,7 +1413,7 @@ static bool attr_w gen_return(struct codegen_context *ctx)
 			uint32_t label_skip_quick_ret;
 			ctx->quickret_regs_valid = true;
 
-			label_skip_quick_ret = alloc_label(ctx);
+			label_skip_quick_ret = alloc_label(ctx, 0);
 			if (unlikely(!label_skip_quick_ret))
 				return false;
 
@@ -1484,19 +1481,19 @@ skip_quickret:
 		const struct type *t = get_type_of_local(ctx, src_arg->slot);
 		uint32_t copy_ptr_label, load_write_ptr_label, write_ptr_label, next_arg_label;
 
-		copy_ptr_label = alloc_label(ctx);
+		copy_ptr_label = alloc_label(ctx, 0);
 		if (unlikely(!copy_ptr_label))
 			return false;
 
-		load_write_ptr_label = alloc_label(ctx);
+		load_write_ptr_label = alloc_label(ctx, 0);
 		if (unlikely(!load_write_ptr_label))
 			return false;
 
-		write_ptr_label = alloc_label(ctx);
+		write_ptr_label = alloc_label(ctx, 0);
 		if (unlikely(!write_ptr_label))
 			return false;
 
-		next_arg_label = alloc_label(ctx);
+		next_arg_label = alloc_label(ctx, 0);
 		if (unlikely(!next_arg_label))
 			return false;
 
@@ -1506,7 +1503,7 @@ skip_quickret:
 			uint32_t flat_to_data_label;
 			g(gen_test_1_cached(ctx, src_arg->slot, copy_ptr_label));
 
-			flat_to_data_label = alloc_label(ctx);
+			flat_to_data_label = alloc_label(ctx, 0);
 			if (unlikely(!flat_to_data_label))
 				return false;
 
@@ -1902,7 +1899,7 @@ struct_zero:
 		g(gen_memcpy_from_slot(ctx, R_SAVED_1, 0, slot_elem));
 	} else {
 		uint32_t skip_deref_label;
-		skip_deref_label = alloc_label(ctx);
+		skip_deref_label = alloc_label(ctx, 0);
 		if (unlikely(!skip_deref_label))
 			return false;
 
@@ -1992,13 +1989,13 @@ static bool attr_w gen_record_create(struct codegen_context *ctx, frame_t slot_r
 		const struct type *var_type, *record_type;
 		uint32_t skip_flat_label, set_ptr_label, next_arg_label;
 
-		skip_flat_label = alloc_label(ctx);
+		skip_flat_label = alloc_label(ctx, 0);
 		if (unlikely(!skip_flat_label))
 			return false;
-		set_ptr_label = alloc_label(ctx);
+		set_ptr_label = alloc_label(ctx, 0);
 		if (unlikely(!set_ptr_label))
 			return false;
-		next_arg_label = alloc_label(ctx);
+		next_arg_label = alloc_label(ctx, 0);
 		if (unlikely(!next_arg_label))
 			return false;
 
@@ -2170,11 +2167,11 @@ static bool attr_w gen_option_create(struct codegen_context *ctx, ajla_option_t 
 		return true;
 	}
 
-	get_pointer_label = alloc_label(ctx);
+	get_pointer_label = alloc_label(ctx, 0);
 	if (unlikely(!get_pointer_label))
 		return false;
 
-	got_pointer_label = alloc_label(ctx);
+	got_pointer_label = alloc_label(ctx, 0);
 	if (unlikely(!got_pointer_label))
 		return false;
 
@@ -2377,11 +2374,11 @@ static bool attr_w gen_option_ord(struct codegen_context *ctx, frame_t slot_1, f
 	if (unlikely(!escape_label))
 		return false;
 
-	ptr_label = alloc_label(ctx);
+	ptr_label = alloc_label(ctx, 0);
 	if (unlikely(!ptr_label))
 		return false;
 
-	store_label = alloc_label(ctx);
+	store_label = alloc_label(ctx, 0);
 	if (unlikely(!store_label))
 		return false;
 
@@ -2604,11 +2601,11 @@ static bool attr_w gen_array_fill(struct codegen_context *ctx, frame_t slot_1, f
 	if (unlikely((flags & OPCODE_ARRAY_FILL_FLAG_SPARSE) != 0)) {
 		uint32_t get_ptr_label, got_ptr_label;
 
-		get_ptr_label = alloc_label(ctx);
+		get_ptr_label = alloc_label(ctx, 0);
 		if (unlikely(!get_ptr_label))
 			return false;
 
-		got_ptr_label = alloc_label(ctx);
+		got_ptr_label = alloc_label(ctx, 0);
 		if (unlikely(!got_ptr_label))
 			return false;
 
@@ -3268,7 +3265,7 @@ static bool attr_w gen_array_load(struct codegen_context *ctx, frame_t slot_1, f
 				gen_one(R_SCRATCH_3);
 			}
 		} else {
-			label = alloc_label(ctx);
+			label = alloc_label(ctx, 0);
 			if (unlikely(!label))
 				return false;
 
@@ -3496,7 +3493,7 @@ static bool attr_w gen_array_sub(struct codegen_context *ctx, frame_t slot_array
 	if (unlikely(!escape_label))
 		return false;
 
-	upcall_label = alloc_label(ctx);
+	upcall_label = alloc_label(ctx, 0);
 	if (unlikely(!upcall_label))
 		return false;
 
@@ -3560,7 +3557,7 @@ static bool attr_w gen_array_skip(struct codegen_context *ctx, frame_t slot_arra
 	if (unlikely(!escape_label))
 		return false;
 
-	upcall_label = alloc_label(ctx);
+	upcall_label = alloc_label(ctx, 0);
 	if (unlikely(!upcall_label))
 		return false;
 
