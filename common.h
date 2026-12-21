@@ -238,6 +238,11 @@ do {									\
 #define TASK_SUBMIT_MUST_SPAWN		2
 
 
+#ifdef ARCH_M68K
+#define forced_alignment_			(4 - 1) |
+#else
+#define forced_alignment_
+#endif
 #ifdef HAVE_MAX_ALIGN_T
 #define scalar_align_max_align_t_		(align_of(max_align_t) - 1) |
 #else
@@ -253,6 +258,7 @@ do {									\
 			scalar_align_max_align_t_			\
 			(align_of(ajla_flat_option_t) - 1) |		\
 			(align_of(void *) - 1) |			\
+			forced_alignment_				\
 			1) + 1)
 
 #if defined(ARCH_POWER)

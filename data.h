@@ -1185,6 +1185,9 @@ struct data {
 #if !defined(REFCOUNT_TAG)
 	tag_t tag;
 #endif
+#if defined(ARCH_M68K)
+	uint16_t align;
+#endif
 	union {
 		struct data_flat flat;
 		struct data_longint longint;
