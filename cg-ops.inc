@@ -1899,7 +1899,7 @@ struct_zero:
 		g(gen_memcpy_from_slot(ctx, R_SAVED_1, 0, slot_elem));
 	} else {
 		uint32_t skip_deref_label;
-		skip_deref_label = alloc_label(ctx, 0);
+		skip_deref_label = alloc_label(ctx, LABEL_SKIPCALL);
 		if (unlikely(!skip_deref_label))
 			return false;
 
@@ -1989,13 +1989,13 @@ static bool attr_w gen_record_create(struct codegen_context *ctx, frame_t slot_r
 		const struct type *var_type, *record_type;
 		uint32_t skip_flat_label, set_ptr_label, next_arg_label;
 
-		skip_flat_label = alloc_label(ctx, 0);
+		skip_flat_label = alloc_label(ctx, LABEL_SKIPCALL);
 		if (unlikely(!skip_flat_label))
 			return false;
 		set_ptr_label = alloc_label(ctx, 0);
 		if (unlikely(!set_ptr_label))
 			return false;
-		next_arg_label = alloc_label(ctx, 0);
+		next_arg_label = alloc_label(ctx, LABEL_SKIPCALL);
 		if (unlikely(!next_arg_label))
 			return false;
 
@@ -2167,7 +2167,7 @@ static bool attr_w gen_option_create(struct codegen_context *ctx, ajla_option_t 
 		return true;
 	}
 
-	get_pointer_label = alloc_label(ctx, 0);
+	get_pointer_label = alloc_label(ctx, LABEL_SKIPCALL);
 	if (unlikely(!get_pointer_label))
 		return false;
 
