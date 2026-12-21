@@ -1928,7 +1928,7 @@ unconditional_escape:
 				get_one(ctx, &slot_1);
 				if (!da(ctx->fn,function)->local_variables_flags[slot_1].may_be_borrowed)
 					continue;
-				if (unlikely(!(label_id = alloc_label(ctx, 0))))
+				if (unlikely(!(label_id = alloc_label(ctx, LABEL_OP_BOUNDARY))))
 					return false;
 				if (flag_is_set(ctx, slot_1))
 					goto take_borrowed_done;
