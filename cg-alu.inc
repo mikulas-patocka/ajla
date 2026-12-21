@@ -4658,7 +4658,7 @@ static bool attr_w gen_is_exception(struct codegen_context *ctx, frame_t slot_1,
 	uint32_t no_ex_label, escape_label;
 	const struct type *type = get_type_of_local(ctx, slot_1);
 
-	no_ex_label = alloc_label(ctx, 0);
+	no_ex_label = alloc_label(ctx, LABEL_OP_BOUNDARY);
 	if (unlikely(!no_ex_label))
 		return false;
 	escape_label = alloc_escape_label(ctx);
