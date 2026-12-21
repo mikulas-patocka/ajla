@@ -1081,7 +1081,7 @@ static bool attr_w gen_call_indirect(struct codegen_context *ctx, code_t code, f
 	if (unlikely(!escape_label))
 		return false;
 
-	if (unlikely(!(unspill_escape_label = alloc_label(ctx, 0))))
+	if (unlikely(!(unspill_escape_label = alloc_label(ctx, LABEL_OP_BOUNDARY))))
 		return false;
 
 	g(gen_spill_all(ctx));
@@ -1123,9 +1123,9 @@ static bool attr_w gen_call_indirect(struct codegen_context *ctx, code_t code, f
 		if (TYPE_IS_FLAT(t)) {
 			const unsigned mbf_size = log_2(sizeof(uchar_efficient_t));
 			const unsigned f_size = log_2(sizeof(frame_t));
-			if (unlikely(!(fallback_label = alloc_label(ctx, 0))))
+			if (unlikely(!(fallback_label = alloc_label(ctx, LABEL_SKIPCALL))))
 				return false;
-			if (unlikely(!(continue_label = alloc_label(ctx, 0))))
+			if (unlikely(!(continue_label = alloc_label(ctx, LABEL_SKIPCALL))))
 				return false;
 
 			g(gen_test_1_cached(ctx, src_arg->slot, fallback_label));
