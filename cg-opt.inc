@@ -418,7 +418,8 @@ static bool attr_w setup_register_maps(struct codegen_context *ctx)
 	reg_map_set(&ctx->opt_status->regs_spill, R_X87);
 	for (i = 0; i < ctx->need_spill_l; i++) {
 		frame_t v = ctx->need_spill[i];
-		reg_map_set(&ctx->opt_status->regs_spill, ctx->registers[v]);
+		const struct type *type = get_type_of_local(ctx, v);
+		set_reg_and_aliases(&ctx->opt_status->regs_spill, type->size, ctx->registers[v]);
 	}
 
 	return true;
