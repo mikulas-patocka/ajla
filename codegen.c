@@ -525,7 +525,8 @@ struct cg_exit {
 
 #define LABEL_USED		0x01
 #define LABEL_OP_BOUNDARY	0x02
-#define LABEL_ESCAPE		0x04
+#define LABEL_SKIPCALL		0x04
+#define LABEL_ESCAPE		0x08
 
 struct codegen_context {
 	struct data *fn;

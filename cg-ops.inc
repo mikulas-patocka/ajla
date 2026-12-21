@@ -82,7 +82,7 @@ static bool attr_w gen_ref_move_copy(struct codegen_context *ctx, code_t code, f
 		flag_set(ctx, slot_1, false);
 	} else {
 		uint32_t label_id;
-		if (unlikely(!(label_id = alloc_label(ctx, 0))))
+		if (unlikely(!(label_id = alloc_label(ctx, LABEL_SKIPCALL))))
 			return false;
 		if (flag_is_set(ctx, slot_1)) {
 			g(gen_set_1(ctx, R_FRAME, slot_1, 0, false));
@@ -156,7 +156,7 @@ static bool attr_w gen_dereference(struct codegen_context *ctx, frame_t slot_1, 
 		goto skip_dereference;
 	need_bit_test = !flag_is_set(ctx, slot_1);
 	if (need_bit_test) {
-		if (unlikely(!(label_id = alloc_label(ctx, op_bnd * LABEL_OP_BOUNDARY))))
+		if (unlikely(!(label_id = alloc_label(ctx, op_bnd ? LABEL_OP_BOUNDARY : LABEL_SKIPCALL))))
 			return false;
 		g(gen_test_1(ctx, R_FRAME, slot_1, 0, label_id, true, TEST_CLEAR));
 	} else {
@@ -281,7 +281,7 @@ static bool attr_w gen_select_flat(struct codegen_context *ctx, frame_t slot_1, 
 	unsigned r_scratch_3 = R_SCRATCH_3;
 	unsigned r_scratch_2 = R_SCRATCH_2;
 
-	label_x = alloc_label(ctx, 0);
+	label_x = alloc_label(ctx, LABEL_OP_BOUNDARY);
 	if (unlikely(!label_x))
 		return false;
 
@@ -293,7 +293,7 @@ static bool attr_w gen_select_flat(struct codegen_context *ctx, frame_t slot_1, 
 	}
 
 	if (slot_r != slot_3) {
-		label_y = alloc_label(ctx, 0);
+		label_y = alloc_label(ctx, LABEL_OP_BOUNDARY);
 		if (unlikely(!label_y))
 			return false;
 	} else {
@@ -500,11 +500,11 @@ static bool attr_w gen_select_ptr(struct codegen_context *ctx, frame_t slot_1, f
 	uint32_t label_x, label_y;
 	unsigned cond = COND_NE;
 
-	label_x = alloc_label(ctx, 0);
+	label_x = alloc_label(ctx, LABEL_SKIPCALL);
 	if (unlikely(!label_x))
 		return false;
 
-	label_y = alloc_label(ctx, 0);
+	label_y = alloc_label(ctx, LABEL_SKIPCALL);
 	if (unlikely(!label_y))
 		return false;
 
@@ -546,7 +546,7 @@ static bool attr_w gen_eval(struct codegen_context *ctx, frame_t slot_1)
 	if (unlikely(!escape_label))
 		return false;
 
-	skip_label = alloc_label(ctx, 0);
+	skip_label = alloc_label(ctx, LABEL_OP_BOUNDARY);
 	if (unlikely(!skip_label))
 		return false;
 

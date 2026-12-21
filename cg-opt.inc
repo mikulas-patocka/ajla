@@ -203,6 +203,7 @@ struct opt_status {
 	reg_map regs_saved;
 	reg_map regs_common;
 	reg_map op_boundary_regs;
+	reg_map skipcall_used_regs;
 	reg_map all_used_regs;
 	reg_map jmp_quickret_regs;
 	reg_map regs_spill;
@@ -401,6 +402,9 @@ static bool attr_w setup_register_maps(struct codegen_context *ctx)
 			set_reg_and_aliases(&ctx->opt_status->op_boundary_regs, type->size, ctx->registers[v]);
 		}
 	}
+	ctx->opt_status->skipcall_used_regs = ctx->opt_status->op_boundary_regs;
+	reg_map_set(&ctx->opt_status->skipcall_used_regs, R_SAVED_1);
+	reg_map_set(&ctx->opt_status->skipcall_used_regs, R_SAVED_2);
 	ctx->opt_status->all_used_regs = ctx->opt_status->op_boundary_regs;
 	ctx->opt_status->all_used_regs = reg_map_union(ctx->opt_status->all_used_regs, scratch_regs);
 
@@ -579,6 +583,8 @@ static void identify_insn(struct codegen_context *ctx, uint8_t *ptr, struct insn
 			if (d->barrier) {
 				if (ctx->label_flags[label_id] & LABEL_OP_BOUNDARY)
 					d->rd = ctx->opt_status->op_boundary_regs;
+				else if (ctx->label_flags[label_id] & LABEL_SKIPCALL)
+					d->rd = ctx->opt_status->skipcall_used_regs;
 				else
 					d->rd = ctx->opt_status->all_used_regs;
 			}
@@ -1945,6 +1951,8 @@ static bool attr_w live_register_analysis(struct codegen_context *ctx, reg_map l
 		if (d->target_label) {
 			if (ctx->label_flags[d->target_label] & LABEL_OP_BOUNDARY) {
 				live_registers = reg_map_union(live_registers, ctx->opt_status->op_boundary_regs);
+			} else if (ctx->label_flags[d->target_label] & LABEL_SKIPCALL) {
+				live_registers = reg_map_union(live_registers, ctx->opt_status->skipcall_used_regs);
 			} else {
 				live_registers = reg_map_union(live_registers, ctx->opt_status->all_used_regs);
 			}
