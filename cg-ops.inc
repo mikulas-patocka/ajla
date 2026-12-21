@@ -1413,7 +1413,7 @@ static bool attr_w gen_return(struct codegen_context *ctx)
 			uint32_t label_skip_quick_ret;
 			ctx->quickret_regs_valid = true;
 
-			label_skip_quick_ret = alloc_label(ctx, 0);
+			label_skip_quick_ret = alloc_label(ctx, LABEL_SKIPCALL);
 			if (unlikely(!label_skip_quick_ret))
 				return false;
 
@@ -1481,11 +1481,11 @@ skip_quickret:
 		const struct type *t = get_type_of_local(ctx, src_arg->slot);
 		uint32_t copy_ptr_label, load_write_ptr_label, write_ptr_label, next_arg_label;
 
-		copy_ptr_label = alloc_label(ctx, 0);
+		copy_ptr_label = alloc_label(ctx, LABEL_SKIPCALL);
 		if (unlikely(!copy_ptr_label))
 			return false;
 
-		load_write_ptr_label = alloc_label(ctx, 0);
+		load_write_ptr_label = alloc_label(ctx, LABEL_SKIPCALL);
 		if (unlikely(!load_write_ptr_label))
 			return false;
 
@@ -1493,7 +1493,7 @@ skip_quickret:
 		if (unlikely(!write_ptr_label))
 			return false;
 
-		next_arg_label = alloc_label(ctx, 0);
+		next_arg_label = alloc_label(ctx, LABEL_SKIPCALL);
 		if (unlikely(!next_arg_label))
 			return false;
 
@@ -1503,7 +1503,7 @@ skip_quickret:
 			uint32_t flat_to_data_label;
 			g(gen_test_1_cached(ctx, src_arg->slot, copy_ptr_label));
 
-			flat_to_data_label = alloc_label(ctx, 0);
+			flat_to_data_label = alloc_label(ctx, LABEL_SKIPCALL);
 			if (unlikely(!flat_to_data_label))
 				return false;
 
