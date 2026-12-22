@@ -363,6 +363,29 @@ typedef uint64_t it;
 
 #define S390_MVC		0xd20000000000ULL
 
+#define S390_VLREP		0xe70000000005ULL
+#define S390_VL			0xe70000000006ULL
+#define S390_VSTEB		0xe70000000008ULL
+#define S390_VSTEH		0xe70000000009ULL
+#define S390_VSTEG		0xe7000000000aULL
+#define S390_VSTEF		0xe7000000000bULL
+#define S390_VST		0xe7000000000eULL
+#define S390_VLR		0xe70000000056ULL
+
+#define S390_VREPI		0xe70000000045ULL
+#define S390_VFMS		0xe7000000008eULL
+#define S390_VFMA		0xe7000000008fULL
+#define S390_VFNMS		0xe7000000009eULL
+#define S390_VFNMA		0xe7000000009fULL
+#define S390_VFI		0xe700000000c7ULL
+#define S390_WFC		0xe700000000cbULL
+#define S390_VFPSO		0xe700000000ccULL
+#define S390_VFSQ		0xe700000000ceULL
+#define S390_VFS		0xe700000000e2ULL
+#define S390_VFA		0xe700000000e3ULL
+#define S390_VFD		0xe700000000e5ULL
+#define S390_VFM		0xe700000000e7ULL
+
 struct codes {
 	it rr;
 	it rrk;
@@ -514,6 +537,8 @@ static const struct fp_alu fp_alus[4] = {
 	{ S390_DEBR, S390_DDBR, S390_DXBR, S390_DEB, S390_DDB },
 };
 
+static const it fp_valus[4] = { S390_VFA, S390_VFS, S390_VFM, S390_VFD };
+
 static const struct fp_alu fp_alu1s[6] = {
 	{ S390_LCEBR, S390_LCDBR, S390_LCXBR, -1, -1 },
 	{ S390_SQEBR, S390_SQDBR, S390_SQXBR, S390_SQEB, S390_SQDB },
@@ -521,6 +546,15 @@ static const struct fp_alu fp_alu1s[6] = {
 	{ S390_FIEBR | S390_FI_FLOOR, S390_FIDBR | S390_FI_FLOOR, S390_FIXBR | S390_FI_FLOOR, -1, -1 },
 	{ S390_FIEBR | S390_FI_CEIL, S390_FIDBR | S390_FI_CEIL, S390_FIXBR | S390_FI_CEIL, -1, -1 },
 	{ S390_FIEBR | S390_FI_TRUNC, S390_FIDBR | S390_FI_TRUNC, S390_FIXBR | S390_FI_TRUNC, -1, -1 },
+};
+
+static const it fp_valu1s[6] = {
+	S390_VFPSO,
+	S390_VFSQ,
+	S390_VFI | ((it)4 << 20),
+	S390_VFI | ((it)7 << 20),
+	S390_VFI | ((it)6 << 20),
+	S390_VFI | ((it)5 << 20),
 };
 
 static const struct fp_alu fp_mov = {
@@ -600,6 +634,87 @@ static bool validate_disp(const uint8_t *arg)
 	if (likely(cpu_test_feature(CPU_FEATURE_long_displacement)))
 		return imm >= -0x80000 && imm < 0x80000;
 	return imm >= 0 && imm < 4096;
+}
+
+static uint8_t vr_size(unsigned size)
+{
+	switch (size) {
+		case OP_SIZE_4:
+			return 2;
+		case OP_SIZE_8:
+			return 3;
+		case OP_SIZE_16:
+			return 4;
+	}
+	internal(file_line, "vr_size; invalid size %u", size);
+	return 0;
+}
+
+static bool attr_w cgen_vr(struct codegen_context *ctx, it code, uint8_t arg1, uint8_t arg2, uint8_t arg3, uint8_t arg4, uint8_t arg5, uint8_t arg6, uint8_t arg7)
+{
+	if (unlikely(arg1 > VR_31) ||
+	    unlikely(arg2 > VR_31) ||
+	    unlikely(arg3 > VR_31) ||
+	    unlikely(arg4 > 15) ||
+	    unlikely(arg5 > 15) ||
+	    unlikely(arg6 > 15) ||
+	    unlikely(arg7 > VR_31)) {
+		if (ctx)
+			internal(file_line, "cgen_vr: invalid arguments %"PRIxMAX", %02x, %02x, %02x, %02x, %02x, %02x, %02x", (uintmax_t)code, arg1, arg2, arg3, arg4, arg5, arg6, arg7);
+		return false;
+	}
+	code |= (it)(arg1 & 0xf) << 36;
+	code |= (it)(arg2 & 0xf) << 32;
+	code |= (it)(arg3 & 0xf) << 28;
+	code |= (it)arg4 << 24;
+	code |= (it)arg5 << 20;
+	code |= (it)arg6 << 16;
+	code |= (it)(arg7 & 0xf) << 12;
+	code |= (it)(arg1 >= VR_16) << 11;
+	code |= (it)(arg2 >= VR_16) << 10;
+	code |= (it)(arg3 >= VR_16) << 9;
+	code |= (it)(arg7 >= VR_16) << 8;
+	g(cgen_s390(ctx, code));
+	return true;
+}
+
+static bool attr_w cgen_vr_mem(struct codegen_context *ctx, it code, uint8_t arg1, const uint8_t *arg2, uint8_t arg7)
+{
+	uint8_t b, x;
+	const uint8_t *disp;
+	int64_t imm;
+	if (arg2[0] == ARG_ADDRESS_0) {
+		b = 0;
+		x = 0;
+		disp = &arg2[1];
+	} else if (arg2[0] == ARG_ADDRESS_1) {
+		if (unlikely(!arg2[1]))
+			goto invl;
+		b = arg2[1];
+		x = 0;
+		disp = &arg2[2];
+	} else if (arg2[0] == ARG_ADDRESS_2) {
+		if (unlikely(!arg2[1]) || unlikely(!arg2[2]))
+			goto invl;
+		b = arg2[1];
+		x = arg2[2];
+		disp = &arg2[3];
+	} else {
+		goto invl;
+	}
+
+	imm = get_imm(disp);
+	if (unlikely(!(imm >= 0 && imm < 4096)))
+		goto invl;
+
+	code |= (it)(imm & 0xfff) << 16;
+	g(cgen_vr(ctx, code, arg1, x, b, 0, 0, 0, arg7));
+	return true;
+
+invl:
+	if (ctx)
+		internal(file_line, "cgen_vr_mem: invalid arguments %"PRIxMAX", %02x, %02x, %02x", (uintmax_t)code, arg1, *arg2, arg7);
+	return false;
 }
 
 static bool attr_w cgen_rr_rx(struct codegen_context *ctx, unsigned size, const uint8_t *arg1, const uint8_t *arg2, const uint8_t *arg3, const struct codes *codes)
@@ -1142,7 +1257,15 @@ static bool attr_w cgen_mov(struct codegen_context *ctx, unsigned size)
 	}
 	if (reg_is_fp(arg1[0])) {
 		if (reg_is_fp(arg2[0])) {
+			if (S390_VEC) {
+				g(cgen_vr(ctx, S390_VLR, arg1[0], arg2[0], 0, 0, 0, 0, 0));
+				return true;
+			}
 			g(cgen_fp_op(ctx, size, arg1, arg2, &fp_mov));
+			return true;
+		}
+		if (S390_VEC) {
+			g(cgen_vr_mem(ctx, size == OP_SIZE_16 ? S390_VL : S390_VLREP, arg1[0], arg2, vr_size(size)));
 			return true;
 		}
 		if (unlikely(size < OP_SIZE_4) || unlikely(size > OP_SIZE_8))
@@ -1155,6 +1278,17 @@ static bool attr_w cgen_mov(struct codegen_context *ctx, unsigned size)
 		return true;
 	}
 	if (reg_is_fp(arg2[0])) {
+		if (S390_VEC) {
+			if (size == OP_SIZE_4 || size == OP_SIZE_8) {
+				g(cgen_vr_mem(ctx, size == OP_SIZE_4 ? S390_VSTEF : S390_VSTEG, arg2[0], arg1, 0));
+				return true;
+			} else if (size == OP_SIZE_16) {
+				g(cgen_vr_mem(ctx, S390_VST, arg2[0], arg1, vr_size(size)));
+				return true;
+			} else {
+				goto invl;
+			}
+		}
 		if (unlikely(size < OP_SIZE_4) || unlikely(size > OP_SIZE_8))
 			goto invl;
 		g(cgen_fp_mem(ctx, size, arg2, arg1, S390_STE, S390_STEY, S390_STD, S390_STDY));
@@ -1753,6 +1887,11 @@ static bool attr_w cgen_fp_ldc(struct codegen_context *ctx, unsigned size)
 	if (unlikely(!reg_is_fp(arg1[0])))
 		goto invl;
 
+	if (S390_VEC) {
+		g(cgen_vr(ctx, S390_VREPI, arg1[0], 0, 0, 0, 0, 0, size == OP_SIZE_4 ? 2 : 3));
+		return true;
+	}
+
 	code = size == OP_SIZE_4 ? S390_LZER : size == OP_SIZE_8 ? S390_LZDR : S390_LZXR;
 
 	code |= (it)(arg1[0] & 0xf) << 20;
@@ -1770,6 +1909,10 @@ static bool attr_w cgen_fp_cmp(struct codegen_context *ctx, unsigned size)
 	ctx->code_position = arg2 + arg_size(*arg2);
 	if (unlikely(!reg_is_fp(arg1[0])))
 		goto invl;
+	if (S390_VEC) {
+		g(cgen_vr(ctx, S390_WFC, arg1[0], arg2[0], 0, 0, 0, 0, vr_size(size)));
+		return true;
+	}
 	g(cgen_fp_op(ctx, size, arg1, arg2, &fp_cmp));
 	return true;
 invl:
@@ -1783,6 +1926,10 @@ static bool attr_w cgen_fp_alu(struct codegen_context *ctx, unsigned size, unsig
 	uint8_t *arg2 = arg1 + arg_size(*arg1);
 	uint8_t *arg3 = arg2 + arg_size(*arg2);
 	ctx->code_position = arg3 + arg_size(*arg3);
+	if (S390_VEC) {
+		g(cgen_vr(ctx, fp_valus[aux], arg1[0], arg2[0], arg3[0], 0, 0, 8, vr_size(size)));
+		return true;
+	}
 	if (unlikely(!reg_is_fp(arg1[0])) || unlikely(arg1[0] != arg2[0]))
 		goto invl;
 	g(cgen_fp_op(ctx, size, arg1, arg3, &fp_alus[aux]));
@@ -1799,6 +1946,10 @@ static bool attr_w cgen_fp_alu1(struct codegen_context *ctx, unsigned size, unsi
 	ctx->code_position = arg2 + arg_size(*arg2);
 	if (unlikely(!reg_is_fp(arg1[0])))
 		goto invl;
+	if (S390_VEC) {
+		g(cgen_vr(ctx, fp_valu1s[aux], arg1[0], arg2[0], 0, 0, 0, 8, vr_size(size)));
+		return true;
+	}
 	g(cgen_fp_op(ctx, size, arg1, arg2, &fp_alu1s[aux]));
 	return true;
 invl:
@@ -1814,6 +1965,17 @@ static bool attr_w cgen_fp_alu3(struct codegen_context *ctx, unsigned size, unsi
 	uint8_t *arg3 = arg2 + arg_size(*arg2);
 	uint8_t *arg4 = arg3 + arg_size(*arg3);
 	ctx->code_position = arg4 + arg_size(*arg4);
+	if (S390_VEC) {
+		switch (aux) {
+			case FP_ALU3_FMADD:	code = S390_VFMA; break;
+			case FP_ALU3_FMSUB:	code = S390_VFMS; break;
+			case FP_ALU3_FNMADD:	code = S390_VFNMS; break;
+			case FP_ALU3_FNMSUB:	code = S390_VFNMA; break;
+			default:		goto invl;
+		}
+		g(cgen_vr(ctx, code, arg1[0], arg2[0], arg3[0], vr_size(size), 0, 8, arg4[0]));
+		return true;
+	}
 	if (size != OP_SIZE_4 && size != OP_SIZE_8)
 		goto invl;
 	switch (aux) {
@@ -1839,6 +2001,8 @@ static bool attr_w cgen_fp_to_int(struct codegen_context *ctx, unsigned int_op_s
 	uint8_t *arg2 = arg1 + arg_size(*arg1);
 	ctx->code_position = arg2 + arg_size(*arg2);
 	if (unlikely(arg1[0] >= 0x10) || unlikely(!reg_is_fp(arg2[0])))
+		goto invl;
+	if (S390_VEC)
 		goto invl;
 	switch (fp_op_size) {
 		case OP_SIZE_4:
@@ -1871,6 +2035,8 @@ static bool attr_w cgen_fp_from_int(struct codegen_context *ctx, unsigned int_op
 	ctx->code_position = arg2 + arg_size(*arg2);
 	if (unlikely(!reg_is_fp(arg1[0])) || unlikely(arg2[0] >= 0x10))
 		goto invl;
+	if (S390_VEC)
+		goto invl;
 	switch (fp_op_size) {
 		case OP_SIZE_4:
 			code = int_op_size == OP_SIZE_4 ? S390_CEFBR : S390_CEGBR;
@@ -1900,6 +2066,8 @@ static bool attr_w cgen_fp_cvt(struct codegen_context *ctx, unsigned from_op_siz
 	uint8_t *arg2 = arg1 + arg_size(*arg1);
 	ctx->code_position = arg2 + arg_size(*arg2);
 	if (unlikely(!reg_is_fp(arg1[0])) || unlikely(!reg_is_fp(arg2[0])))
+		goto invl;
+	if (S390_VEC)
 		goto invl;
 	if (from_op_size == OP_SIZE_4 && to_op_size == OP_SIZE_8)
 		code = S390_LDEBR;

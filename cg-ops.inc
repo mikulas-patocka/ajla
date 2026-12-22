@@ -797,7 +797,7 @@ static int allocate_register(unsigned *index_saved, unsigned *index_volatile, un
 #endif
 			return -1;
 		}
-#ifdef ARCH_POWER
+#if defined(ARCH_POWER)
 		if (real_type == 4) {
 			if (*index_vector_volatile < n_vector_volatile + zero) {
 				return vector_volatile[(*index_vector_volatile)++];
@@ -806,11 +806,17 @@ static int allocate_register(unsigned *index_saved, unsigned *index_volatile, un
 		}
 #endif
 		n_fp_registers = FP_REGISTERS(t->size);
+#if defined(ARCH_S390)
+		if (S390_VEC && real_type == 4)
+			goto fp_no_saved;
+#endif
 		idx = round_up(*index_fp_saved, n_fp_registers);
 		if (idx + n_fp_registers <= n_fp_saved(real_type) + zero) {
 			*index_fp_saved = idx + n_fp_registers;
 			return fp_saved[idx];
 		}
+		goto fp_no_saved;
+fp_no_saved:
 		idx = round_up(*index_fp_volatile, n_fp_registers);
 		if (idx + n_fp_registers <= n_fp_volatile(real_type)) {
 			*index_fp_volatile = idx + n_fp_registers;

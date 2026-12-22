@@ -36,6 +36,8 @@
 
 #define USE_BRCL			Z
 
+#define S390_VEC			cpu_test_feature(CPU_FEATURE_vector)
+
 #define MOV_WRITES_FLAGS(dest, src)	0
 #define ALU_WRITES_FLAGS(size, alu, is_mem, is_imm, imm)	((alu) == ALU_ADC || (alu) == ALU_SBB ? 2 : (alu) == ALU_MUL ? 0 : 1)
 #define ALU1_WRITES_FLAGS(alu)		1
@@ -48,7 +50,7 @@
 #define ARCH_IS_3ADDRESS_ROT(alu, size)	cpu_test_feature(CPU_FEATURE_misc_45)
 #define ARCH_IS_3ADDRESS_ROT_IMM(alu)	cpu_test_feature(CPU_FEATURE_misc_45)
 #define ARCH_IS_2ADDRESS(alu)		1
-#define ARCH_IS_3ADDRESS_FP		0
+#define ARCH_IS_3ADDRESS_FP		S390_VEC
 #define ARCH_HAS_JMP_REG(cond, reg)	(cpu_test_feature(CPU_FEATURE_general_insn_ext) && USE_BRCL)
 #define ARCH_HAS_JMP_2REGS(cond)	(cpu_test_feature(CPU_FEATURE_general_insn_ext) && USE_BRCL)
 #define ARCH_HAS_DELAY_SLOTS(insn)	0
@@ -111,8 +113,24 @@
 #define FR_13		0x1d
 #define FR_14		0x1e
 #define FR_15		0x1f
+#define VR_16		0x20
+#define VR_17		0x21
+#define VR_18		0x22
+#define VR_19		0x23
+#define VR_20		0x24
+#define VR_21		0x25
+#define VR_22		0x26
+#define VR_23		0x27
+#define VR_24		0x28
+#define VR_25		0x29
+#define VR_26		0x2a
+#define VR_27		0x2b
+#define VR_28		0x2c
+#define VR_29		0x2d
+#define VR_30		0x2e
+#define VR_31		0x2f
 
-#define R_MAX		0x20
+#define R_MAX		0x30
 
 #define R_LR		R_14
 #define R_FRAME		R_12
@@ -145,18 +163,18 @@
 #define R_RET0		R_2
 #define R_RET_IP	R_SAVED_1
 
-#define FR_SCRATCH_1	FR_0	/* + FR_2 */
-#define FR_SCRATCH_2	FR_4	/* + FR_6 */
+#define FR_SCRATCH_1	FR_0 /* + FR_2 */
+#define FR_SCRATCH_2	FR_4 /* + FR_6 */
 #define FR_SCRATCH_3	FR_2
 
 #define SUPPORTED_FP		0x16
-#define SUPPORTED_FP_CVT(f, t)	((SUPPORTED_FP >> (f)) & (SUPPORTED_FP >> (t)) & 1 && (f) != 4)
-#define SUPPORTED_FP_FMA	0x6
-#define FMA_NO_NEG		1
-#define FP_SPLIT_LOAD_STORE(real_size)	((real_size) == 16)
-#define FP_REGISTERS(real_size)	((real_size) == 16 ? 2 : 1)
+#define SUPPORTED_FP_CVT(f, t)	(!S390_VEC ? (SUPPORTED_FP >> (f)) & (SUPPORTED_FP >> (t)) & 1 && (f) != 4 : 0)
+#define SUPPORTED_FP_FMA	(!S390_VEC ? 0x6 : 0x16)
+#define FMA_NO_NEG		(!S390_VEC ? 1 : cpu_test_feature(CPU_FEATURE_vector_enh_1) && fast_math & FAST_MATH_UNSIGNED_ZERO ? 0 : 1)
+#define FP_SPLIT_LOAD_STORE(real_size)	(!S390_VEC && (real_size) == 16)
+#define FP_REGISTERS(real_size)		(!S390_VEC && (real_size) == 16 ? 2 : 1)
 #define FP_ALIASES(real_size, reg, idx)	((reg) + 2 * (idx))
-#define N_FP_ALIASES(real_size)	FP_REGISTERS(real_size)
+#define N_FP_ALIASES(real_size)		FP_REGISTERS(real_size)
 
 #ifdef ARCH_S390_64
 #define FRAME_SIZE	(optimize_int ? 160 : 224)
@@ -174,7 +192,7 @@
 
 static bool reg_is_fp(unsigned reg)
 {
-	return reg >= 0x10 && reg < 0x20;
+	return reg >= 0x10 && reg < 0x30;
 }
 
 static const uint8_t regs_saved[] = {
@@ -193,12 +211,14 @@ static const uint8_t regs_volatile[] = { R_4 };
 #ifdef ARCH_S390_64
 static const uint8_t fp_saved[] = { FR_8, FR_10, FR_12, FR_14, FR_9, FR_11, FR_13, FR_15 };
 #define n_fp_saved(real_type) (optimize_int ? 0 : n_array_elements(fp_saved))
-static const uint8_t fp_volatile[] = { FR_1, FR_3, FR_5, FR_7 };
+static const uint8_t fp_volatile[] = { FR_1, FR_3, FR_5, FR_7, VR_16, VR_17, VR_18, VR_19, VR_20, VR_21, VR_22, VR_23, VR_24, VR_25, VR_26, VR_27, VR_28, VR_29, VR_30, VR_31 };
+#define n_fp_volatile(real_type) (n_array_elements(fp_volatile) - !S390_VEC * 16)
 #define reg_is_saved(r)	(((r) >= R_6 && (r) <= R_13) || (r) == R_SP || ((r) >= FR_8 && (r) <= FR_15))
 #else
 static const uint8_t fp_saved[] = { 0 }
 #define n_fp_saved(real_type)	0U
-static const uint8_t fp_volatile[] = { FR_1, FR_3, FR_5, FR_7, FR_8, FR_10, FR_12, FR_14, FR_9, FR_11, FR_13, FR_15 };
+static const uint8_t fp_volatile[] = { FR_1, FR_3, FR_5, FR_7, FR_8, FR_10, FR_12, FR_14, FR_9, FR_11, FR_13, FR_15, VR_16, VR_17, VR_18, VR_19, VR_20, VR_21, VR_22, VR_23, VR_24, VR_25, VR_26, VR_27, VR_28, VR_29, VR_30, VR_31 };
+#define n_fp_volatile(real_type) (n_array_elements(fp_volatile) - !S390_VEC * 16)
 #define reg_is_saved(r)	(((r) >= R_6 && (r) <= R_13) || (r) == R_SP || (r) == FR_4 || (r) == FR_6)
 #endif
 
@@ -258,7 +278,10 @@ static bool attr_w gen_address(struct codegen_context *ctx, unsigned base, int64
 		case IMM_PURPOSE_LDR_OFFSET:
 		case IMM_PURPOSE_LDR_SX_OFFSET:
 		case IMM_PURPOSE_STR_OFFSET:
+			break;
 		case IMM_PURPOSE_VLDR_VSTR_OFFSET:
+			if (S390_VEC && !(imm >= 0 && imm < 0x1000))
+				goto load_cnst;
 			break;
 		case IMM_PURPOSE_MVI_CLI_OFFSET:
 			if (size == OP_SIZE_1)

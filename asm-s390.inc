@@ -55,3 +55,13 @@
 #define static_test_misc_insn_ext_3	(__ARCH__ >= 13)
 #define dynamic_test			test_facility(61)
 #include "asm-1.inc"
+
+#define feature_name			vector
+#define static_test_vector		(__ARCH__ >= 11)
+#define dynamic_test			test_facility(129)
+#include "asm-1.inc"
+
+#define feature_name			vector_enh_1
+#define static_test_vector_enh_1	0
+#define dynamic_test			test_facility(135)
+#include "asm-1.inc"

@@ -3311,8 +3311,8 @@ do_alu:
 		if (1)
 #elif defined(ARCH_S390)
 		if (slot_is_register(ctx, slot_2) ||
-		   (frame_t_is_const(slot_2) && op_size <= OP_SIZE_8 && frame_t_get_const(slot_2) < 4096) ||
-		   (!frame_t_is_const(slot_2) && op_size <= OP_SIZE_8 && (size_t)slot_2 * slot_size < 4096))
+		   (frame_t_is_const(slot_2) && op_size <= OP_SIZE_8 && frame_t_get_const(slot_2) < 4096 && !S390_VEC) ||
+		   (!frame_t_is_const(slot_2) && op_size <= OP_SIZE_8 && (size_t)slot_2 * slot_size < 4096 && !S390_VEC))
 #else
 		if (slot_is_register(ctx, slot_2))
 #endif
@@ -3469,8 +3469,8 @@ do_cmp:
 		if (1)
 #elif defined(ARCH_S390)
 		if (slot_is_register(ctx, slot_2) ||
-		   (frame_t_is_const(slot_2) && op_size <= OP_SIZE_8 && frame_t_get_const(slot_2) < 4096) ||
-		   (!frame_t_is_const(slot_2) && op_size <= OP_SIZE_8 && (size_t)slot_2 * slot_size < 4096))
+		   (frame_t_is_const(slot_2) && op_size <= OP_SIZE_8 && frame_t_get_const(slot_2) < 4096 && !S390_VEC) ||
+		   (!frame_t_is_const(slot_2) && op_size <= OP_SIZE_8 && (size_t)slot_2 * slot_size < 4096 && !S390_VEC))
 #else
 		if (0)
 #endif
@@ -3938,7 +3938,7 @@ do_alu:
 #if defined(ARCH_M68K) || defined(ARCH_X86)
 		if (1)
 #elif defined(ARCH_S390)
-		if (op_size <= OP_SIZE_8 && (size_t)slot_1 * slot_size < 4096 && fp_alu == FP_ALU1_SQRT)
+		if (op_size <= OP_SIZE_8 && (size_t)slot_1 * slot_size < 4096 && !S390_VEC && fp_alu == FP_ALU1_SQRT)
 #else
 		if (0)
 #endif
@@ -4155,6 +4155,8 @@ do_cvt_to_int:
 		return true;
 #endif
 #if defined(ARCH_S390)
+		if (S390_VEC)
+			goto do_upcall;
 		gen_insn(OP_SIZE_INT == OP_SIZE_4 ? INSN_FP_TO_INT32 : INSN_FP_TO_INT64, op_size, 0, 1);
 		gen_one(target);
 		gen_one(reg1);
@@ -4295,6 +4297,10 @@ do_from_int:
 		g(gen_frame_store(ctx, op_size, slot_r, 0, target));
 		return true;
 #else
+#if defined(ARCH_S390)
+		if (S390_VEC)
+			goto do_upcall;
+#endif
 		g(gen_frame_get(ctx, OP_SIZE_INT, garbage, slot_1, R_SCRATCH_1, &reg1));
 		target = gen_frame_target(ctx, slot_r, NO_FRAME_T, NO_FRAME_T, fr_scratch_1);
 
@@ -4637,7 +4643,11 @@ do_alu:
 #endif
 		target = gen_frame_target(ctx, slot_r, NO_FRAME_T, NO_FRAME_T, fr_scratch_3);
 #if defined(ARCH_ARM32) || defined(ARCH_MIPS) || defined(ARCH_S390)
-		if (target != reg3) {
+		if (target != reg3
+#if defined(ARCH_S390)
+		    && !S390_VEC
+#endif
+		    ) {
 			g(gen_mov(ctx, op_size, fr_scratch_3, reg3));
 			target = fr_scratch_3;
 			reg3 = fr_scratch_3;
@@ -5123,8 +5133,8 @@ do_cmp:
 		if (1)
 #elif defined(ARCH_S390)
 		if (slot_is_register(ctx, slot_2) ||
-		   (frame_t_is_const(slot_2) && op_size <= OP_SIZE_8 && frame_t_get_const(slot_2) < 4096) ||
-		   (!frame_t_is_const(slot_2) && op_size <= OP_SIZE_8 && (size_t)slot_2 * slot_size < 4096))
+		   (frame_t_is_const(slot_2) && op_size <= OP_SIZE_8 && frame_t_get_const(slot_2) < 4096 && !S390_VEC) ||
+		   (!frame_t_is_const(slot_2) && op_size <= OP_SIZE_8 && (size_t)slot_2 * slot_size < 4096 && !S390_VEC))
 #else
 		if (0)
 #endif
