@@ -4493,9 +4493,17 @@ do_is_exception:
 do_to_real:
 	if (SUPPORTED_FP_CVT(real_type, real_target_type)) {
 		unsigned op_size_target = real_type_to_op_size(real_target_type);
+		if (op_size == op_size_target) {
+			g(gen_memcpy_slots(ctx, slot_r, slot_1));
+			return true;
+		}
 		SET_FP_PRECISION(maximum(real_type, real_target_type));
 		g(gen_frame_get(ctx, op_size, zero_x, slot_1, fr_scratch_1, &reg1));
 		target = gen_frame_target(ctx, slot_r, NO_FRAME_T, NO_FRAME_T, fr_scratch_1);
+#if defined(ARCH_S390)
+		if (op_size == OP_SIZE_16 && target & 2)
+			target = fr_scratch_1;
+#endif
 		gen_insn(INSN_FP_CVT, op_size, op_size_target, 0);
 		gen_one(target);
 		gen_one(reg1);

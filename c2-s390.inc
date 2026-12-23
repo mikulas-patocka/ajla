@@ -2097,12 +2097,12 @@ static bool attr_w cgen_fp_cvt(struct codegen_context *ctx, unsigned from_op_siz
 		code = S390_LEDBR;
 	else if (from_op_size == OP_SIZE_4 && to_op_size == OP_SIZE_16)
 		code = S390_LXEBR;
-	/*else if (from_op_size == OP_SIZE_16 && to_op_size == OP_SIZE_4)
-		code = S390_LEXBR;*/
+	else if (from_op_size == OP_SIZE_16 && to_op_size == OP_SIZE_4)
+		code = S390_LEXBR;
 	else if (from_op_size == OP_SIZE_8 && to_op_size == OP_SIZE_16)
 		code = S390_LXDBR;
-	/*else if (from_op_size == OP_SIZE_16 && to_op_size == OP_SIZE_8)
-		code = S390_LDXBR;*/
+	else if (from_op_size == OP_SIZE_16 && to_op_size == OP_SIZE_8)
+		code = S390_LDXBR;
 	else
 		goto invl;
 	code |= (it)(arg1[0] & 0xf) << 20;
