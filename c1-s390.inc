@@ -195,6 +195,11 @@ static bool reg_is_fp(unsigned reg)
 	return reg >= 0x10 && reg < 0x30;
 }
 
+static bool reg_is_oldfp(unsigned reg)
+{
+	return reg >= 0x10 && reg < 0x20;
+}
+
 static const uint8_t regs_saved[] = {
 #ifndef HAVE_BITWISE_FRAME
 	R_6, R_7,

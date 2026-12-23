@@ -1258,16 +1258,22 @@ static bool attr_w cgen_mov(struct codegen_context *ctx, unsigned size)
 	if (reg_is_fp(arg1[0])) {
 		if (reg_is_fp(arg2[0])) {
 			if (S390_VEC) {
+				if (reg_is_oldfp(arg1[0]) && reg_is_oldfp(arg2[0]) && (size == OP_SIZE_4 || size == OP_SIZE_8))
+					goto move_oldfp;
 				g(cgen_vr(ctx, S390_VLR, arg1[0], arg2[0], 0, 0, 0, 0, 0));
 				return true;
 			}
+move_oldfp:
 			g(cgen_fp_op(ctx, size, arg1, arg2, &fp_mov));
 			return true;
 		}
 		if (S390_VEC) {
+			if (reg_is_oldfp(arg1[0]) && (size == OP_SIZE_4 || size == OP_SIZE_8))
+				goto load_oldfp;
 			g(cgen_vr_mem(ctx, size == OP_SIZE_16 ? S390_VL : S390_VLREP, arg1[0], arg2, vr_size(size)));
 			return true;
 		}
+load_oldfp:
 		if (unlikely(size < OP_SIZE_4) || unlikely(size > OP_SIZE_8))
 			goto invl;
 		g(cgen_fp_mem(ctx, size, arg1, arg2, S390_LE, S390_LEY, S390_LD, S390_LDY));
@@ -1279,6 +1285,8 @@ static bool attr_w cgen_mov(struct codegen_context *ctx, unsigned size)
 	}
 	if (reg_is_fp(arg2[0])) {
 		if (S390_VEC) {
+			if (reg_is_oldfp(arg2[0]) && (size == OP_SIZE_4 || size == OP_SIZE_8))
+				goto store_oldfp;
 			if (size == OP_SIZE_4 || size == OP_SIZE_8) {
 				g(cgen_vr_mem(ctx, size == OP_SIZE_4 ? S390_VSTEF : S390_VSTEG, arg2[0], arg1, 0));
 				return true;
@@ -1289,6 +1297,7 @@ static bool attr_w cgen_mov(struct codegen_context *ctx, unsigned size)
 				goto invl;
 			}
 		}
+store_oldfp:
 		if (unlikely(size < OP_SIZE_4) || unlikely(size > OP_SIZE_8))
 			goto invl;
 		g(cgen_fp_mem(ctx, size, arg2, arg1, S390_STE, S390_STEY, S390_STD, S390_STDY));
@@ -1888,10 +1897,13 @@ static bool attr_w cgen_fp_ldc(struct codegen_context *ctx, unsigned size)
 		goto invl;
 
 	if (S390_VEC) {
+		if (reg_is_oldfp(arg1[0]) && (size == OP_SIZE_4 || size == OP_SIZE_8))
+			goto ldc_oldfp;
 		g(cgen_vr(ctx, S390_VREPI, arg1[0], 0, 0, 0, 0, 0, size == OP_SIZE_4 ? 2 : 3));
 		return true;
 	}
 
+ldc_oldfp:
 	code = size == OP_SIZE_4 ? S390_LZER : size == OP_SIZE_8 ? S390_LZDR : S390_LZXR;
 
 	code |= (it)(arg1[0] & 0xf) << 20;
@@ -1910,9 +1922,12 @@ static bool attr_w cgen_fp_cmp(struct codegen_context *ctx, unsigned size)
 	if (unlikely(!reg_is_fp(arg1[0])))
 		goto invl;
 	if (S390_VEC) {
+		if (reg_is_oldfp(arg1[0]) && reg_is_oldfp(arg2[0]) && (size == OP_SIZE_4 || size == OP_SIZE_8))
+			goto cmp_oldfp;
 		g(cgen_vr(ctx, S390_WFC, arg1[0], arg2[0], 0, 0, 0, 0, vr_size(size)));
 		return true;
 	}
+cmp_oldfp:
 	g(cgen_fp_op(ctx, size, arg1, arg2, &fp_cmp));
 	return true;
 invl:
@@ -1926,11 +1941,16 @@ static bool attr_w cgen_fp_alu(struct codegen_context *ctx, unsigned size, unsig
 	uint8_t *arg2 = arg1 + arg_size(*arg1);
 	uint8_t *arg3 = arg2 + arg_size(*arg2);
 	ctx->code_position = arg3 + arg_size(*arg3);
+	if (unlikely(!reg_is_fp(arg1[0])))
+		goto invl;
 	if (S390_VEC) {
+		if (reg_is_oldfp(arg1[0]) && arg1[0] == arg2[0] && reg_is_oldfp(arg3[0]) && (size == OP_SIZE_4 || size == OP_SIZE_8))
+			goto alu_oldfp;
 		g(cgen_vr(ctx, fp_valus[aux], arg1[0], arg2[0], arg3[0], 0, 0, 8, vr_size(size)));
 		return true;
 	}
-	if (unlikely(!reg_is_fp(arg1[0])) || unlikely(arg1[0] != arg2[0]))
+alu_oldfp:
+	if (unlikely(arg1[0] != arg2[0]))
 		goto invl;
 	g(cgen_fp_op(ctx, size, arg1, arg3, &fp_alus[aux]));
 	return true;
@@ -1947,9 +1967,12 @@ static bool attr_w cgen_fp_alu1(struct codegen_context *ctx, unsigned size, unsi
 	if (unlikely(!reg_is_fp(arg1[0])))
 		goto invl;
 	if (S390_VEC) {
+		if (reg_is_oldfp(arg1[0]) && reg_is_oldfp(arg2[0]) && (size == OP_SIZE_4 || size == OP_SIZE_8))
+			goto alu1_oldfp;
 		g(cgen_vr(ctx, fp_valu1s[aux], arg1[0], arg2[0], 0, 0, 0, 8, vr_size(size)));
 		return true;
 	}
+alu1_oldfp:
 	g(cgen_fp_op(ctx, size, arg1, arg2, &fp_alu1s[aux]));
 	return true;
 invl:
@@ -1966,6 +1989,8 @@ static bool attr_w cgen_fp_alu3(struct codegen_context *ctx, unsigned size, unsi
 	uint8_t *arg4 = arg3 + arg_size(*arg3);
 	ctx->code_position = arg4 + arg_size(*arg4);
 	if (S390_VEC) {
+		if (reg_is_oldfp(arg1[0]) && reg_is_oldfp(arg2[0]) && reg_is_oldfp(arg3[0]) && arg1[0] == arg4[0] && (aux == FP_ALU3_FMADD || aux == FP_ALU3_FMSUB) && (size == OP_SIZE_4 || size == OP_SIZE_8))
+			goto alu3_oldfp;
 		switch (aux) {
 			case FP_ALU3_FMADD:	code = S390_VFMA; break;
 			case FP_ALU3_FMSUB:	code = S390_VFMS; break;
@@ -1976,6 +2001,7 @@ static bool attr_w cgen_fp_alu3(struct codegen_context *ctx, unsigned size, unsi
 		g(cgen_vr(ctx, code, arg1[0], arg2[0], arg3[0], vr_size(size), 0, 8, arg4[0]));
 		return true;
 	}
+alu3_oldfp:
 	if (size != OP_SIZE_4 && size != OP_SIZE_8)
 		goto invl;
 	switch (aux) {
