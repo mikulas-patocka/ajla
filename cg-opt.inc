@@ -804,6 +804,7 @@ static void identify_insn(struct codegen_context *ctx, uint8_t *ptr, struct insn
 #ifdef R_CONST_HELPER
 				reg_map_set(&d->wr, R_CONST_HELPER);
 #endif
+				reg_map_set(&d->wr, R_FLAGS);
 			}
 			if (insn_aux(insn) == CALL_SPILL) {
 				d->rd = reg_map_union(d->rd, ctx->opt_status->regs_spill);
