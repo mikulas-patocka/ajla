@@ -150,9 +150,11 @@
 #define POWER_MODSW		0x7c000616U
 #define POWER_SRAW		0x7c000630U
 #define POWER_SRAD		0x7c000634U
+#define POWER_LXSIHZX		0x7c00065aU
 #define POWER_SRAWI		0x7c000670U
 #define POWER_SRADI		0x7c000674U
 #define POWER_EXTSH		0x7c000734U
+#define POWER_STXSIHX		0x7c00075aU
 #define POWER_EXTSB		0x7c000774U
 #define POWER_EXTSW		0x7c0007b4U
 #define POWER_SETBC_GT		0x7c010300U
@@ -200,6 +202,8 @@
 #define POWER_XSCMPGTDP		0xf0000058U
 #define POWER_XSMAXJDP		0xf0000480U
 #define POWER_XSMINJDP		0xf00004c0U
+#define POWER_XSCVHPDP		0xf010056cU
+#define POWER_XSCVDPHP		0xf011056cU
 #define POWER_LXV		0xf4000001U
 #define POWER_STXSD		0xf4000002U
 #define POWER_STXV		0xf4000005U
@@ -703,6 +707,44 @@ static bool attr_w cgen_moves(struct codegen_context *ctx, unsigned size, bool s
 				cgen_xform(mc, arg2[0] & 31, arg1[1], arg1[2], !!(arg2[0] & 32));
 			return true;
 		}
+	}
+	if (reg_is_fp(arg1[0]) && size == OP_SIZE_2) {
+		uint8_t a2;
+		if (unlikely(arg2[0] == ARG_ADDRESS_1) && arg2[1] < 32) {
+			imm = get_imm(&arg2[2]);
+			if (imm)
+				goto invl;
+			a2 = 0;
+		} else if (unlikely(arg2[0] == ARG_ADDRESS_2) && arg2[1] < 32 && arg2[2] < 32) {
+			imm = get_imm(&arg2[3]);
+			if (imm)
+				goto invl;
+			a2 = arg2[2];
+		} else {
+			goto invl;
+		}
+		if (ctx)
+			cgen_xform(POWER_LXSIHZX, arg1[0] & 31, a2, arg2[1], !!(arg1[0] & 32));
+		return true;
+	}
+	if (reg_is_fp(arg2[0]) && size == OP_SIZE_2) {
+		uint8_t a2;
+		if (unlikely(arg1[0] == ARG_ADDRESS_1) && arg1[1] < 32) {
+			imm = get_imm(&arg1[2]);
+			if (imm)
+				goto invl;
+			a2 = 0;
+		} else if (unlikely(arg1[0] == ARG_ADDRESS_2) && arg1[1] < 32 && arg1[2] < 32) {
+			imm = get_imm(&arg1[3]);
+			if (imm)
+				goto invl;
+			a2 = arg1[2];
+		} else {
+			goto invl;
+		}
+		if (ctx)
+			cgen_xform(POWER_STXSIHX, arg2[0] & 31, a2, arg1[1], !!(arg2[0] & 32));
+		return true;
 	}
 	if (reg_is_vs(arg1[0]) && size == OP_SIZE_8) {
 		if (unlikely(arg2[0] == ARG_ADDRESS_1) && arg2[1] <= R_PCN) {
@@ -1599,7 +1641,15 @@ static bool attr_w cgen_fp_cvt(struct codegen_context *ctx, unsigned from_op_siz
 	uint8_t *arg1 = ctx->code_position;
 	uint8_t *arg2 = arg1 + arg_size(*arg1);
 	ctx->code_position = arg2 + arg_size(*arg2);
-	if (from_op_size == OP_SIZE_4 && to_op_size == OP_SIZE_8) {
+	if (from_op_size == OP_SIZE_2 && (to_op_size == OP_SIZE_4 || to_op_size == OP_SIZE_8)) {
+		mc = POWER_XSCVHPDP;
+		mc |= !!(arg1[0] & 32);
+		mc |= !!(arg2[0] & 32) << 1;
+	} else if ((from_op_size == OP_SIZE_4 || from_op_size == OP_SIZE_8) && to_op_size == OP_SIZE_2) {
+		mc = POWER_XSCVDPHP;
+		mc |= !!(arg1[0] & 32);
+		mc |= !!(arg2[0] & 32) << 1;
+	} else if (from_op_size == OP_SIZE_4 && to_op_size == OP_SIZE_8) {
 		if (arg1[0] == arg2[0])
 			return true;
 		mc = POWER_FMR;

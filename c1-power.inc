@@ -296,7 +296,8 @@
 #define FR_SCRATCH_128_3		R_VS34
 
 #define SUPPORTED_FP			(cpu_test_feature(CPU_FEATURE_ppc) * 0x2 + 0x4 + cpu_test_feature(CPU_FEATURE_v30) * 0x10)
-#define SUPPORTED_FP_CVT(f, t)		(cpu_test_feature(CPU_FEATURE_ppc) && (((f) == 1 && (t) == 2) || ((f) == 2 && (t) == 1)))
+#define SUPPORTED_FP_CVT(f, t)		((cpu_test_feature(CPU_FEATURE_ppc) && (((f) == 1 && (t) == 2) || ((f) == 2 && (t) == 1))) ||\
+					 (cpu_test_feature(CPU_FEATURE_v30) && (((f) == 0 && (t) <= 2) || ((f) <= 2 && (t) == 0))))
 #define SUPPORTED_FP_FMA		SUPPORTED_FP
 #define SUPPORTED_FP_CMP_SELECT		(cpu_test_feature(CPU_FEATURE_v30) * 0x6 + cpu_test_feature(CPU_FEATURE_v31) * 0x10)
 #define FMA_NO_NEG			(!(fast_math & FAST_MATH_UNSIGNED_ZERO))
@@ -460,6 +461,8 @@ static bool attr_w gen_address(struct codegen_context *ctx, unsigned base, int64
 	switch (purpose) {
 		case IMM_PURPOSE_VLDR_VSTR_OFFSET:
 			if (size >= OP_SIZE_16 && imm & 15)
+				break;
+			if (size == OP_SIZE_2 && imm)
 				break;
 			/*-fallthrough*/
 		case IMM_PURPOSE_LDR_SX_OFFSET:

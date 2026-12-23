@@ -4246,6 +4246,10 @@ do_cvt_to_int:
 	}
 #endif
 	if (real_type == 0 && SUPPORTED_FP_CVT(0, 1) && SUPPORTED_FP_CVT(1, 0)) {
+#if defined(ARCH_POWER)
+		if (OP_SIZE_INT == OP_SIZE_4)
+			goto do_upcall;
+#endif
 		SET_FP_PRECISION(1);
 		g(gen_frame_get(ctx, op_size, zero_x, slot_1, fr_scratch_1, &reg1));
 		gen_insn(INSN_FP_CVT, op_size, OP_SIZE_4, 0);
@@ -4332,12 +4336,16 @@ do_from_int:
 	}
 #endif
 	if (real_type == 0 && SUPPORTED_FP_CVT(0, 1) && SUPPORTED_FP_CVT(1, 0)) {
+#if defined(ARCH_POWER)
+		if (OP_SIZE_INT == OP_SIZE_4)
+			goto do_upcall;
+#endif
 		SET_FP_PRECISION(1);
 		target = gen_frame_target(ctx, slot_r, NO_FRAME_T, NO_FRAME_T, fr_scratch_1);
-#if defined(ARCH_ARM32)
+#if defined(ARCH_ARM32) || defined(ARCH_POWER)
 		g(gen_frame_get(ctx, OP_SIZE_INT, zero_x, slot_1, fr_scratch_1, &reg1));
 
-		gen_insn(INSN_FP_FROM_INT32, OP_SIZE_4, 0, 0);
+		gen_insn(OP_SIZE_INT == OP_SIZE_4 ? INSN_FP_FROM_INT32 : INSN_FP_FROM_INT64, OP_SIZE_4, 0, 0);
 		gen_one(target);
 		gen_one(reg1);
 #else
