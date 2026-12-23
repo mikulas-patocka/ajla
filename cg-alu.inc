@@ -4247,6 +4247,8 @@ do_cvt_to_int:
 #endif
 	if (real_type == 0 && SUPPORTED_FP_CVT(0, 1) && SUPPORTED_FP_CVT(1, 0)) {
 #if defined(ARCH_POWER)
+		if (!cpu_test_feature(CPU_FEATURE_ppc))
+			goto do_upcall;
 		if (OP_SIZE_INT == OP_SIZE_4)
 			goto do_upcall;
 #endif
