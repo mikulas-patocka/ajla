@@ -599,6 +599,7 @@ create_thunk:
 int_default_t ipret_system_property(int_default_t idx)
 {
 	int_default_t result;
+	unsigned i;
 
 	switch (idx) {
 		case SystemProperty_OS:
@@ -629,7 +630,7 @@ int_default_t ipret_system_property(int_default_t idx)
 			break;
 		case SystemProperty_Real:
 			result = REAL_MASK;
-			break;
+			goto widen_real_mask;
 		case SystemProperty_Real_AutoFMA:
 			if (unlikely(ipret_is_privileged) || unlikely(!(fast_math & FAST_MATH_AUTOFMA)))
 				return 0;
@@ -638,7 +639,7 @@ int_default_t ipret_system_property(int_default_t idx)
 #else
 			result = 0;
 #endif
-			break;
+			goto widen_real_mask;
 		case SystemProperty_Real_Cmp_Select:
 			if (unlikely(ipret_is_privileged))
 				return 0;
@@ -647,7 +648,7 @@ int_default_t ipret_system_property(int_default_t idx)
 #else
 			result = REAL_MASK;
 #endif
-			break;
+			goto widen_real_mask;
 		case SystemProperty_Int_Size:
 			result = sizeof(int_default_t);
 			break;
@@ -679,6 +680,17 @@ int_default_t ipret_system_property(int_default_t idx)
 			return -1;
 	}
 
+	return result;
+
+widen_real_mask:
+	for (i = 0; i < TYPE_REAL_N; i++) {
+		if (!(result & (1 << i))) {
+			const struct type *t = type_get_real(i);
+			if (t && (result & (1 << TYPE_TAG_IDX_REAL(t->tag)))) {
+				result |= 1 << i;
+			}
+		}
+	}
 	return result;
 }
 
