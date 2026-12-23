@@ -4160,7 +4160,7 @@ do_cvt_to_int:
 				goto do_upcall;
 			if (!reg_is_oldfp(reg1)) {
 				g(gen_mov(ctx, op_size, fr_scratch_1, reg1));
-				reg1 = FR_SCRATCH_1;
+				reg1 = fr_scratch_1;
 			}
 		}
 		gen_insn(OP_SIZE_INT == OP_SIZE_4 ? INSN_FP_TO_INT32 : INSN_FP_TO_INT64, op_size, 0, 1);
@@ -4503,6 +4503,14 @@ do_to_real:
 #if defined(ARCH_S390)
 		if (op_size == OP_SIZE_16 && target & 2)
 			target = fr_scratch_1;
+		if (S390_VEC) {
+			if (!reg_is_oldfp(target))
+				target = fr_scratch_1;
+			if (!reg_is_oldfp(reg1)) {
+				g(gen_mov(ctx, op_size, fr_scratch_1, reg1));
+				reg1 = fr_scratch_1;
+			}
+		}
 #endif
 		gen_insn(INSN_FP_CVT, op_size, op_size_target, 0);
 		gen_one(target);

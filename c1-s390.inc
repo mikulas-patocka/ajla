@@ -168,7 +168,7 @@
 #define FR_SCRATCH_3	FR_2
 
 #define SUPPORTED_FP		0x16
-#define SUPPORTED_FP_CVT(f, t)	(!S390_VEC ? (SUPPORTED_FP >> (f)) & (SUPPORTED_FP >> (t)) & 1 : 0)
+#define SUPPORTED_FP_CVT(f, t)	((SUPPORTED_FP >> (f)) & (SUPPORTED_FP >> (t)) & 1 && (!S390_VEC ? true : (f) != 4 && (t) != 4))
 #define SUPPORTED_FP_FMA	(!S390_VEC ? 0x6 : 0x16)
 #define FMA_NO_NEG		(!S390_VEC ? 1 : cpu_test_feature(CPU_FEATURE_vector_enh_1) && fast_math & FAST_MATH_UNSIGNED_ZERO ? 0 : 1)
 #define FP_SPLIT_LOAD_STORE(real_size)	(!S390_VEC && (real_size) == 16)

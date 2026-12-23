@@ -2087,9 +2087,7 @@ static bool attr_w cgen_fp_cvt(struct codegen_context *ctx, unsigned from_op_siz
 	uint8_t *arg1 = ctx->code_position;
 	uint8_t *arg2 = arg1 + arg_size(*arg1);
 	ctx->code_position = arg2 + arg_size(*arg2);
-	if (unlikely(!reg_is_fp(arg1[0])) || unlikely(!reg_is_fp(arg2[0])))
-		goto invl;
-	if (S390_VEC)
+	if (unlikely(!reg_is_oldfp(arg1[0])) || unlikely(!reg_is_oldfp(arg2[0])))
 		goto invl;
 	if (from_op_size == OP_SIZE_4 && to_op_size == OP_SIZE_8)
 		code = S390_LDEBR;
