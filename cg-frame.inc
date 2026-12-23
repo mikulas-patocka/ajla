@@ -384,7 +384,7 @@ static bool attr_w gen_load_raw(struct codegen_context *ctx, unsigned size, enum
 
 		return true;
 	}
-	if (FP_SPLIT_LOAD_STORE(size) && reg_is_fp(reg)) {
+	if (FP_SPLIT_LOAD_STORE(1U << size) && reg_is_fp(reg)) {
 		g(gen_load_raw(ctx, OP_SIZE_8, zero_x, base, 0, x_offset, true, reg));
 		g(gen_load_raw(ctx, OP_SIZE_8, zero_x, base, 0, x_offset + 8, true, reg + 2));
 
@@ -790,7 +790,7 @@ static bool attr_w gen_store_raw(struct codegen_context *ctx, unsigned size, uns
 	}
 #endif
 #if defined(ARCH_S390)
-	if (FP_SPLIT_LOAD_STORE(size) && reg_is_fp(reg)) {
+	if (FP_SPLIT_LOAD_STORE(1U << size) && reg_is_fp(reg)) {
 		g(gen_store_raw(ctx, OP_SIZE_8, base, 0, offset, reg));
 		g(gen_store_raw(ctx, OP_SIZE_8, base, 0, offset + 8, reg + 2));
 		return true;
