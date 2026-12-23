@@ -226,6 +226,10 @@
 #define POWER_FMR		0xfc000090U
 #define POWER_XSCMPOQP		0xfc000108U
 #define POWER_XSCMPGTQP		0xfc0001c8U
+#define POWER_XSMADDQP		0xfc000308U
+#define POWER_XSMSUBQP		0xfc000348U
+#define POWER_XSNMADDQP		0xfc000388U
+#define POWER_XSNMSUBQP		0xfc0003c8U
 #define POWER_XSSUBQP		0xfc000408U
 #define POWER_XSDIVQP		0xfc000448U
 #define POWER_XSCMPUQP		0xfc000508U
@@ -1539,6 +1543,8 @@ invl:
 
 static bool attr_w cgen_fp_alu3(struct codegen_context *ctx, unsigned op_size, unsigned aux)
 {
+	bool use_s = op_size == OP_SIZE_4 && cpu_test_feature(CPU_FEATURE_ppc);
+	bool use_vs = op_size == OP_SIZE_16;
 	uint32_t mc;
 	uint8_t *arg1 = ctx->code_position;
 	uint8_t *arg2 = arg1 + arg_size(*arg1);
@@ -1546,13 +1552,19 @@ static bool attr_w cgen_fp_alu3(struct codegen_context *ctx, unsigned op_size, u
 	uint8_t *arg4 = arg3 + arg_size(*arg3);
 	ctx->code_position = arg4 + arg_size(*arg4);
 	switch (aux) {
-		case FP_ALU3_FMADD:     mc = op_size == OP_SIZE_4 ? POWER_FMADDS : POWER_FMADD; break;
-		case FP_ALU3_FMSUB:	mc = op_size == OP_SIZE_4 ? POWER_FMSUBS : POWER_FMSUB; break;
-		case FP_ALU3_FNMADD:	mc = op_size == OP_SIZE_4 ? POWER_FNMSUBS : POWER_FNMSUB; break;
-		case FP_ALU3_FNMSUB:	mc = op_size == OP_SIZE_4 ? POWER_FNMADDS : POWER_FNMADD; break;
+		case FP_ALU3_FMADD:     mc = use_vs ? POWER_XSMADDQP : use_s ? POWER_FMADDS : POWER_FMADD; break;
+		case FP_ALU3_FMSUB:	mc = use_vs ? POWER_XSMSUBQP : use_s ? POWER_FMSUBS : POWER_FMSUB; break;
+		case FP_ALU3_FNMADD:	mc = use_vs ? POWER_XSNMSUBQP : use_s ? POWER_FNMSUBS : POWER_FNMSUB; break;
+		case FP_ALU3_FNMSUB:	mc = use_vs ? POWER_XSNMADDQP : use_s ? POWER_FNMADDS : POWER_FNMADD; break;
 		default:		goto invl;
 	}
-	cgen_x4form(mc, arg1[0] & 31, arg2[0] & 31, arg4[0] & 31, arg3[0] & 31, false);
+	if (!use_vs) {
+		cgen_x4form(mc, arg1[0] & 31, arg2[0] & 31, arg4[0] & 31, arg3[0] & 31, false);
+	} else {
+		if (unlikely(arg1[0] != arg4[0]))
+			goto invl;
+		cgen_xform(mc, arg1[0] & 31, arg2[0] & 31, arg3[0] & 31, false);
+	}
 	return true;
 invl:
 	internal(file_line, "cgen_fp_alu3: invalid arguments %u, %u, %02x, %02x, %02x, %02x", op_size, aux, *arg1, *arg2, *arg3, *arg4);
