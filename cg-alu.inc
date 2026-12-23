@@ -4677,9 +4677,14 @@ do_alu:
 		    && !S390_VEC
 #endif
 		    ) {
-			g(gen_mov(ctx, op_size, fr_scratch_3, reg3));
-			target = fr_scratch_3;
-			reg3 = fr_scratch_3;
+			if (target != reg1 && target != reg2) {
+				g(gen_mov(ctx, op_size, target, reg3));
+				reg3 = target;
+			} else {
+				g(gen_mov(ctx, op_size, fr_scratch_3, reg3));
+				target = fr_scratch_3;
+				reg3 = fr_scratch_3;
+			}
 		}
 #endif
 		g(gen_4address_fp_alu(ctx, op_size, fp_alu, target, reg1, reg2, reg3));
