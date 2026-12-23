@@ -4155,8 +4155,14 @@ do_cvt_to_int:
 		return true;
 #endif
 #if defined(ARCH_S390)
-		if (S390_VEC)
-			goto do_upcall;
+		if (S390_VEC) {
+			if (op_size == OP_SIZE_16)
+				goto do_upcall;
+			if (!reg_is_oldfp(reg1)) {
+				g(gen_mov(ctx, op_size, fr_scratch_1, reg1));
+				reg1 = FR_SCRATCH_1;
+			}
+		}
 		gen_insn(OP_SIZE_INT == OP_SIZE_4 ? INSN_FP_TO_INT32 : INSN_FP_TO_INT64, op_size, 0, 1);
 		gen_one(target);
 		gen_one(reg1);
