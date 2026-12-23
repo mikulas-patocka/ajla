@@ -4303,12 +4303,16 @@ do_from_int:
 		g(gen_frame_store(ctx, op_size, slot_r, 0, target));
 		return true;
 #else
+		target = gen_frame_target(ctx, slot_r, NO_FRAME_T, NO_FRAME_T, fr_scratch_1);
 #if defined(ARCH_S390)
-		if (S390_VEC)
-			goto do_upcall;
+		if (S390_VEC) {
+			if (op_size == OP_SIZE_16)
+				goto do_upcall;
+			if (!reg_is_oldfp(target))
+				target = fr_scratch_1;
+		}
 #endif
 		g(gen_frame_get(ctx, OP_SIZE_INT, garbage, slot_1, R_SCRATCH_1, &reg1));
-		target = gen_frame_target(ctx, slot_r, NO_FRAME_T, NO_FRAME_T, fr_scratch_1);
 
 		gen_insn(OP_SIZE_INT == OP_SIZE_4 ? INSN_FP_FROM_INT32 : INSN_FP_FROM_INT64, op_size, 0, 0);
 		gen_one(target);

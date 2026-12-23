@@ -2057,9 +2057,7 @@ static bool attr_w cgen_fp_from_int(struct codegen_context *ctx, unsigned int_op
 	uint8_t *arg1 = ctx->code_position;
 	uint8_t *arg2 = arg1 + arg_size(*arg1);
 	ctx->code_position = arg2 + arg_size(*arg2);
-	if (unlikely(!reg_is_fp(arg1[0])) || unlikely(arg2[0] >= 0x10))
-		goto invl;
-	if (S390_VEC)
+	if (unlikely(!reg_is_oldfp(arg1[0])) || unlikely(arg2[0] >= 0x10))
 		goto invl;
 	switch (fp_op_size) {
 		case OP_SIZE_4:
