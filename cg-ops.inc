@@ -704,7 +704,7 @@ static bool attr_w gen_load_fn_or_curry(struct codegen_context *ctx, frame_t fn_
 					gen_address_offset();
 					gen_one(ctx->registers[arg_slot]);
 				} else {
-					g(gen_memcpy_raw(ctx, R_SAVED_1, arg_offset_slot, R_FRAME, (size_t)arg_slot * slot_size, 1U << copy_size, maximum(slot_size, t->align)));
+					g(gen_memcpy_raw(ctx, R_SAVED_1, arg_offset_slot, R_FRAME, (size_t)arg_slot * slot_size, 1U << copy_size, maximum(slot_size, t->align), false));
 				}
 				gen_insn(INSN_JMP, 0, 0, 0);
 				gen_label_ref(next_arg_label);
@@ -937,7 +937,7 @@ static bool attr_w gen_call(struct codegen_context *ctx, code_t code, frame_t fn
 
 	g(gen_store_raw(ctx, stack_op_size, R_FRAME, 0, new_fp_offset + frame_offs(available_slots), R_SCRATCH_1));
 	g(gen_frame_store_imm_raw(ctx, log_2(sizeof(ip_t)), 0, new_fp_offset + frame_offs(previous_ip_bytes), (ctx->current_position - da(ctx->fn,function)->code) * sizeof(code_t)));
-	g(gen_memcpy_raw(ctx, R_FRAME, new_fp_offset + frame_offs(timestamp), R_FRAME, frame_offs(timestamp), sizeof(timestamp_t), align_of(timestamp_t)));
+	g(gen_memcpy_raw(ctx, R_FRAME, new_fp_offset + frame_offs(timestamp), R_FRAME, frame_offs(timestamp), sizeof(timestamp_t), align_of(timestamp_t), false));
 	call_mode = likely(code == OPCODE_CALL) ? CALL_MODE_NORMAL : CALL_MODE_STRICT;
 	g(gen_frame_store_imm_raw(ctx, log_2(sizeof(uchar_efficient_t)), 0, new_fp_offset + frame_offs(mode), call_mode));
 
@@ -964,7 +964,7 @@ static bool attr_w gen_call(struct codegen_context *ctx, code_t code, frame_t fn
 			g(gen_test_1_cached(ctx, src_arg->slot, non_flat_label));
 			if (dest_arg->may_be_flat) {
 				const struct type *t = get_type_of_local(ctx, src_arg->slot);
-				g(gen_memcpy_raw(ctx, R_FRAME, new_fp_offset + (size_t)dest_arg->slot * slot_size, R_FRAME, (size_t)src_arg->slot * slot_size, t->size, t->align));
+				g(gen_memcpy_raw(ctx, R_FRAME, new_fp_offset + (size_t)dest_arg->slot * slot_size, R_FRAME, (size_t)src_arg->slot * slot_size, t->size, t->align, false));
 			} else {
 				g(gen_upcall_start(ctx, offsetof(struct cg_upcall_vector_s, cg_upcall_flat_to_data), 2, false));
 
@@ -1193,7 +1193,7 @@ skip_direct_copy:
 
 			g(gen_lea3(ctx, R_SCRATCH_2, R_SAVED_1, R_SCRATCH_2, slot_bits, 0));
 
-			g(gen_memcpy_raw(ctx, R_SCRATCH_2, 0, R_FRAME, (size_t)src_arg->slot * slot_size, t->size, maximum(t->align, slot_size)));
+			g(gen_memcpy_raw(ctx, R_SCRATCH_2, 0, R_FRAME, (size_t)src_arg->slot * slot_size, t->size, maximum(t->align, slot_size), true));
 
 copied:
 			gen_insn(INSN_JMP, 0, 0, 0);
@@ -2740,7 +2740,7 @@ static bool attr_w gen_array_string(struct codegen_context *ctx, type_tag_t tag,
 #endif
 
 	type = type_get_from_tag(tag);
-	g(gen_memcpy_raw(ctx, R_SAVED_1, data_array_offset, src_reg, offset, (size_t)len * type->size, align_of(code_t)));
+	g(gen_memcpy_raw(ctx, R_SAVED_1, data_array_offset, src_reg, offset, (size_t)len * type->size, align_of(code_t), true));
 
 	return true;
 }

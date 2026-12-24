@@ -1367,7 +1367,7 @@ upcall_end:
 	return true;
 }
 
-static bool attr_w gen_memcpy_raw(struct codegen_context *ctx, unsigned dest_base, int64_t dest_offset, unsigned src_base, int64_t src_offset, size_t size, size_t align)
+static bool attr_w gen_memcpy_raw(struct codegen_context *ctx, unsigned dest_base, int64_t dest_offset, unsigned src_base, int64_t src_offset, size_t size, size_t align, bool attr_unused can_modify_dest)
 {
 	unsigned step_bits;
 	bool need_vzeroupper = false;
@@ -1420,13 +1420,15 @@ static bool attr_w gen_memcpy_raw(struct codegen_context *ctx, unsigned dest_bas
 		} else if (R_IS_D(src_base) && R_IS_A(dest_base)) {
 			g(gen_address_register(ctx, src_base, &src_base));
 		}
-		if (R_IS_A(src_base) && !reg_is_saved(src_base) && src_offset && size > 0x10) {
-			g(gen_3address_alu_imm(ctx, i_size(OP_SIZE_ADDRESS), ALU_ADD, src_base, src_base, src_offset, 0));
+		if (R_IS_A(src_base) && !reg_is_saved(src_base) && size > 0x10) {
+			if (src_offset)
+				g(gen_3address_alu_imm(ctx, i_size(OP_SIZE_ADDRESS), ALU_ADD, src_base, src_base, src_offset, 0));
 			src_offset = 0;
 			inc_src = true;
 		}
-		if (R_IS_A(dest_base) && !reg_is_saved(dest_base) && dest_offset && size > 0x10) {
-			g(gen_3address_alu_imm(ctx, i_size(OP_SIZE_ADDRESS), ALU_ADD, dest_base, dest_base, dest_offset, 0));
+		if (R_IS_A(dest_base) && (!reg_is_saved(dest_base) || can_modify_dest) && size > 0x10) {
+			if (dest_offset)
+				g(gen_3address_alu_imm(ctx, i_size(OP_SIZE_ADDRESS), ALU_ADD, dest_base, dest_base, dest_offset, 0));
 			dest_offset = 0;
 			inc_dest = true;
 		}
@@ -1622,7 +1624,7 @@ static bool attr_w gen_memcpy_to_slot(struct codegen_context *ctx, frame_t dest_
 		g(gen_load_raw(ctx, size, size == i_size(size) ? garbage : native, src_base, 0, src_offset, false, dest_reg));
 		return true;
 	}
-	g(gen_memcpy_raw(ctx, R_FRAME, (size_t)dest_slot * slot_size, src_base, src_offset, t->size, t->align));
+	g(gen_memcpy_raw(ctx, R_FRAME, (size_t)dest_slot * slot_size, src_base, src_offset, t->size, t->align, false));
 	return true;
 }
 
@@ -1635,7 +1637,7 @@ static bool attr_w gen_memcpy_from_slot(struct codegen_context *ctx, unsigned de
 		g(gen_store_raw(ctx, size, dest_base, 0, dest_offset, src_reg));
 		return true;
 	}
-	g(gen_memcpy_raw(ctx, dest_base, dest_offset, R_FRAME, (size_t)src_slot * slot_size, t->size, t->align));
+	g(gen_memcpy_raw(ctx, dest_base, dest_offset, R_FRAME, (size_t)src_slot * slot_size, t->size, t->align, false));
 	return true;
 }
 
@@ -1661,7 +1663,7 @@ static bool attr_w gen_memcpy_slots(struct codegen_context *ctx, frame_t dest_sl
 		g(gen_frame_store(ctx, size, dest_slot, 0, src_reg));
 		return true;
 	}
-	g(gen_memcpy_raw(ctx, R_FRAME, (size_t)dest_slot * slot_size, R_FRAME, (size_t)src_slot * slot_size, t->size, maximum(slot_size, t->align)));
+	g(gen_memcpy_raw(ctx, R_FRAME, (size_t)dest_slot * slot_size, R_FRAME, (size_t)src_slot * slot_size, t->size, maximum(slot_size, t->align), false));
 	return true;
 }
 
