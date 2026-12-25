@@ -1808,7 +1808,7 @@ next_loop:
 		}
 		return true;
 	}
-#if (defined(ARCH_X86_64) || defined(ARCH_X86_X32)) && !defined(ARCH_X86_WIN_ABI)
+#if defined(ARCH_X86)
 	if (cpu_test_feature(CPU_FEATURE_erms)) {
 		g(gen_x86_push(ctx, R_DI, true));
 
