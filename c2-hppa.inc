@@ -1621,7 +1621,7 @@ static bool attr_w cgen_call_millicode(struct codegen_context attr_unused *ctx)
 {
 #ifdef ARCH_PARISC32
 	uint32_t mc;
-	unsigned reg = R_SCRATCH_NA_1;
+	unsigned reg = R_22;
 	unsigned bit;
 
 	mc = PARISC_BB_0;

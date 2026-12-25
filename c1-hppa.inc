@@ -185,10 +185,10 @@
 
 #define R_SCRATCH_1	R_26
 #define R_SCRATCH_2	R_25
-#define R_SCRATCH_3	R_LR
+#define R_SCRATCH_3	R_24
 #define R_SCRATCH_4	R_SAVED_2
 
-#define R_SCRATCH_NA_1	R_22
+#define R_SCRATCH_NA_1	R_LR
 #ifdef HAVE_BITWISE_FRAME
 #define R_SCRATCH_NA_2	R_21
 #define R_SCRATCH_NA_3	R_20
@@ -254,15 +254,16 @@ static const uint8_t regs_saved[] = {
 	R_8,
 #endif
 	R_9, R_10, R_11, R_12, R_13, R_14, R_15, R_16, R_17, R_18 };
-static const uint8_t regs_volatile[] = { R_23, R_RET1,
+static const uint8_t regs_volatile[] = { R_RET1,
 #if defined(ARCH_PARISC64)
 	R_DP,
 #endif
+	R_23,
+	R_22,
 #ifndef HAVE_BITWISE_FRAME
 	R_21,
 	R_20,
 #endif
-	R_24,
 };
 static const uint8_t fp_saved[] = { R_F12, R_F12R, R_F13, R_F13R, R_F14, R_F14R, R_F15, R_F15R, R_F16, R_F16R, R_F17, R_F17R, R_F18, R_F18R, R_F19, R_F19R, R_F20, R_F20R, R_F21, R_F21R };
 #define n_fp_saved(real_type) (optimize_int ? 0 : n_array_elements(fp_saved))
@@ -572,7 +573,7 @@ static bool attr_w gen_upcall(struct codegen_context *ctx, unsigned offset, unsi
 	if (unlikely(!label))
 		return false;
 
-	g(gen_get_upcall_pointer(ctx, offset, OP_SIZE_ADDRESS, R_SCRATCH_NA_1));
+	g(gen_get_upcall_pointer(ctx, offset, OP_SIZE_ADDRESS, R_22));
 
 	gen_insn(INSN_CALL, 0, n_args, 0);
 	gen_label_ref(label);
