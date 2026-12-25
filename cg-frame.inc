@@ -1367,12 +1367,15 @@ upcall_end:
 	return true;
 }
 
-static bool attr_w gen_memcpy_raw(struct codegen_context *ctx, unsigned dest_base, int64_t dest_offset, unsigned src_base, int64_t src_offset, size_t size, size_t align, bool attr_unused can_modify_dest)
+static bool attr_w gen_memcpy_raw(struct codegen_context *ctx, unsigned dest_base, int64_t dest_offset, unsigned src_base, int64_t src_offset, size_t size, size_t align, bool attr_unused can_modify_dest, bool do_spill)
 {
 	unsigned step_bits;
 	bool need_vzeroupper = false;
 	if (!size)
 		return true;
+#if 0
+	goto call_memcpy;
+#endif
 	if (!ARCH_HAS_BWX) {
 		if (align < 4 || (size & 3))
 			goto call_memcpy;
@@ -1407,10 +1410,6 @@ static bool attr_w gen_memcpy_raw(struct codegen_context *ctx, unsigned dest_bas
 	if (cpu_test_feature(CPU_FEATURE_avx512))
 		step_bits = OP_SIZE_64;
 #endif
-	/*
-	 * Warning: memcpy must not be called for short sizes, because it
-	 * trashes registers.
-	 */
 	if (size <= 0x10 || size >> step_bits <= INLINE_COPY_STEPS) {
 #if defined(ARCH_M68K)
 		bool inc_src = false;
@@ -1574,7 +1573,7 @@ next_unit:
 	}
 
 call_memcpy:
-	g(gen_upcall_start(ctx, offsetof(struct cg_upcall_vector_s, mem_copy), 3, true));
+	g(gen_upcall_start(ctx, offsetof(struct cg_upcall_vector_s, mem_copy), 3, do_spill));
 	if (unlikely(R_ARG0 == src_base)) {
 		if (unlikely(R_ARG1 == dest_base))
 			internal(file_line, "gen_memcpy_raw: swapped registers: %u, %u", src_base, dest_base);
@@ -1602,7 +1601,7 @@ call_memcpy:
 		gen_one(R_SI);
 		gen_eight(0);
 		gen_one(R_CX);
-		g(gen_upcall_end(ctx, offsetof(struct cg_upcall_vector_s, mem_copy), 3, true));
+		g(gen_upcall_end(ctx, offsetof(struct cg_upcall_vector_s, mem_copy), 3, do_spill));
 		return true;
 	}
 #endif
@@ -1610,7 +1609,7 @@ call_memcpy:
 	g(gen_load_constant(ctx, R_ARG2, size));
 	g(gen_upcall_argument(ctx, 2));
 
-	g(gen_upcall(ctx, offsetof(struct cg_upcall_vector_s, mem_copy), 3, true));
+	g(gen_upcall(ctx, offsetof(struct cg_upcall_vector_s, mem_copy), 3, do_spill));
 
 	return true;
 }
@@ -1624,7 +1623,7 @@ static bool attr_w gen_memcpy_to_slot(struct codegen_context *ctx, frame_t dest_
 		g(gen_load_raw(ctx, size, size == i_size(size) ? garbage : native, src_base, 0, src_offset, false, dest_reg));
 		return true;
 	}
-	g(gen_memcpy_raw(ctx, R_FRAME, (size_t)dest_slot * slot_size, src_base, src_offset, t->size, t->align, false));
+	g(gen_memcpy_raw(ctx, R_FRAME, (size_t)dest_slot * slot_size, src_base, src_offset, t->size, t->align, false, true));
 	return true;
 }
 
@@ -1637,7 +1636,7 @@ static bool attr_w gen_memcpy_from_slot(struct codegen_context *ctx, unsigned de
 		g(gen_store_raw(ctx, size, dest_base, 0, dest_offset, src_reg));
 		return true;
 	}
-	g(gen_memcpy_raw(ctx, dest_base, dest_offset, R_FRAME, (size_t)src_slot * slot_size, t->size, t->align, false));
+	g(gen_memcpy_raw(ctx, dest_base, dest_offset, R_FRAME, (size_t)src_slot * slot_size, t->size, t->align, false, true));
 	return true;
 }
 
@@ -1663,7 +1662,7 @@ static bool attr_w gen_memcpy_slots(struct codegen_context *ctx, frame_t dest_sl
 		g(gen_frame_store(ctx, size, dest_slot, 0, src_reg));
 		return true;
 	}
-	g(gen_memcpy_raw(ctx, R_FRAME, (size_t)dest_slot * slot_size, R_FRAME, (size_t)src_slot * slot_size, t->size, maximum(slot_size, t->align), false));
+	g(gen_memcpy_raw(ctx, R_FRAME, (size_t)dest_slot * slot_size, R_FRAME, (size_t)src_slot * slot_size, t->size, maximum(slot_size, t->align), false, true));
 	return true;
 }
 

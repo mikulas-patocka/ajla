@@ -3216,7 +3216,7 @@ static bool attr_w gen_real_constant(struct codegen_context *ctx, const struct t
 #endif
 
 	g(gen_load_raw(ctx, OP_SIZE_ADDRESS, zero_x, R_FRAME, 0, frame_offs(function), false, R_SCRATCH_2));
-	g(gen_memcpy_raw(ctx, R_FRAME, (size_t)slot_r * slot_size, R_SCRATCH_2, c, t->size, t->align, false));
+	g(gen_memcpy_raw(ctx, R_FRAME, (size_t)slot_r * slot_size, R_SCRATCH_2, c, t->size, t->align, false, true));
 
 	return true;
 }
@@ -3227,7 +3227,7 @@ static bool attr_w gen_copy(struct codegen_context *ctx, unsigned op_size, frame
 	if (!slot_is_register(ctx, slot_r) && !slot_is_register(ctx, slot_1) && !frame_t_is_const(slot_1)) {
 #if defined(ARCH_M68K)
 		const struct type *t = get_type_of_local(ctx, slot_1);
-		g(gen_memcpy_raw(ctx, R_FRAME, (size_t)slot_r * slot_size, R_FRAME, (size_t)slot_1 * slot_size, t->size, maximum(slot_size, t->align), false));
+		g(gen_memcpy_raw(ctx, R_FRAME, (size_t)slot_r * slot_size, R_FRAME, (size_t)slot_1 * slot_size, t->size, maximum(slot_size, t->align), false, true));
 		return true;
 #endif
 #if defined(ARCH_S390)
