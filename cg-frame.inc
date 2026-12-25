@@ -1420,14 +1420,12 @@ static bool attr_w gen_memcpy_raw(struct codegen_context *ctx, unsigned dest_bas
 			g(gen_address_register(ctx, src_base, &src_base));
 		}
 		if (R_IS_A(src_base) && !reg_is_saved(src_base) && size > 0x10) {
-			if (src_offset)
-				g(gen_3address_alu_imm(ctx, i_size(OP_SIZE_ADDRESS), ALU_ADD, src_base, src_base, src_offset, 0));
+			g(gen_3address_alu_imm(ctx, i_size(OP_SIZE_ADDRESS), ALU_ADD, src_base, src_base, src_offset, 0));
 			src_offset = 0;
 			inc_src = true;
 		}
 		if (R_IS_A(dest_base) && (!reg_is_saved(dest_base) || can_modify_dest) && size > 0x10) {
-			if (dest_offset)
-				g(gen_3address_alu_imm(ctx, i_size(OP_SIZE_ADDRESS), ALU_ADD, dest_base, dest_base, dest_offset, 0));
+			g(gen_3address_alu_imm(ctx, i_size(OP_SIZE_ADDRESS), ALU_ADD, dest_base, dest_base, dest_offset, 0));
 			dest_offset = 0;
 			inc_dest = true;
 		}
