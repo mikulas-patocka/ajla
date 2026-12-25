@@ -137,9 +137,9 @@
 
 #define R_SCRATCH_1	R_A0
 #define R_SCRATCH_2	R_A1
-#define R_SCRATCH_3	R_LR
+#define R_SCRATCH_3	R_A2
 #define R_SCRATCH_4	R_SAVED_2
-#define R_SCRATCH_NA_1	R_A4
+#define R_SCRATCH_NA_1	R_LR
 #ifdef HAVE_BITWISE_FRAME
 #define R_SCRATCH_NA_2	R_A5
 #define R_SCRATCH_NA_3	R_A6
@@ -177,7 +177,7 @@ static bool reg_is_fp(unsigned reg)
 }
 
 static const uint8_t regs_saved[] = { R_S5, R_S6, R_S7, R_S8, R_S9, R_S10, R_S11 };
-static const uint8_t regs_volatile[] = { R_A2, R_A3,
+static const uint8_t regs_volatile[] = { R_A3, R_A4,
 #ifndef HAVE_BITWISE_FRAME
 	R_A5,
 	R_A6,
