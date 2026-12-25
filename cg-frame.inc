@@ -1573,6 +1573,39 @@ next_unit:
 	}
 
 call_memcpy:
+#if defined(ARCH_X86)
+	if (cpu_test_feature(CPU_FEATURE_erms)) {
+		g(gen_x86_push2(ctx, R_DI, R_SI, true));
+
+		if (unlikely(R_DI == src_base)) {
+			if (unlikely(R_SI == dest_base))
+				internal(file_line, "gen_memcpy_raw: swapped registers: %u, %u", src_base, dest_base);
+			g(gen_3address_alu_imm(ctx, i_size(OP_SIZE_ADDRESS), ALU_ADD, R_SI, src_base, src_offset, 0));
+		}
+
+		g(gen_3address_alu_imm(ctx, i_size(OP_SIZE_ADDRESS), ALU_ADD, R_DI, dest_base, dest_offset, 0));
+
+		if (R_DI != src_base) {
+			g(gen_3address_alu_imm(ctx, i_size(OP_SIZE_ADDRESS), ALU_ADD, R_SI, src_base, src_offset, 0));
+		}
+
+		g(gen_load_constant(ctx, R_CX, size));
+
+		gen_insn(INSN_MEMCPY, 0, 0, 0);
+		gen_one(ARG_ADDRESS_1_POST_I);
+		gen_one(R_DI);
+		gen_eight(0);
+		gen_one(ARG_ADDRESS_1_POST_I);
+		gen_one(R_SI);
+		gen_eight(0);
+		gen_one(R_CX);
+
+		g(gen_x86_pop2(ctx, R_SI, R_DI, true));
+
+		return true;
+	}
+#endif
+
 	g(gen_upcall_start(ctx, offsetof(struct cg_upcall_vector_s, mem_copy), 3, do_spill));
 	if (unlikely(R_ARG0 == src_base)) {
 		if (unlikely(R_ARG1 == dest_base))
@@ -1588,23 +1621,6 @@ call_memcpy:
 		g(gen_3address_alu_imm(ctx, i_size(OP_SIZE_ADDRESS), ALU_ADD, R_ARG1, src_base, src_offset, 0));
 		g(gen_upcall_argument(ctx, 1));
 	}
-
-#if (defined(ARCH_X86_64) || defined(ARCH_X86_X32)) && !defined(ARCH_X86_WIN_ABI)
-	if (cpu_test_feature(CPU_FEATURE_erms)) {
-		g(gen_load_constant(ctx, R_CX, size));
-
-		gen_insn(INSN_MEMCPY, 0, 0, 0);
-		gen_one(ARG_ADDRESS_1_POST_I);
-		gen_one(R_DI);
-		gen_eight(0);
-		gen_one(ARG_ADDRESS_1_POST_I);
-		gen_one(R_SI);
-		gen_eight(0);
-		gen_one(R_CX);
-		g(gen_upcall_end(ctx, offsetof(struct cg_upcall_vector_s, mem_copy), 3, do_spill));
-		return true;
-	}
-#endif
 
 	g(gen_load_constant(ctx, R_ARG2, size));
 	g(gen_upcall_argument(ctx, 2));
