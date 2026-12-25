@@ -1080,8 +1080,22 @@ skip_reads:
 			ptr += arg_read(ctx, d, ptr, size);
 			break;
 		case INSN_MEMCPY:
+			ptr += arg_read(ctx, d, ptr, size);
+			ptr += arg_read(ctx, d, ptr, size);
+#if defined(ARCH_X86)
+			arg_write(ctx, d, ptr, size);
+#endif
+			ptr += arg_read(ctx, d, ptr, size);
+			reg_map_set(&d->rd, R_MEMORY);
+			reg_map_set(&d->rd, R_MEMORY_FRAME);
+			reg_map_set(&d->wr, R_MEMORY);
+			reg_map_set(&d->wr, R_MEMORY_FRAME);
+			break;
 		case INSN_MEMSET:
 			ptr += arg_read(ctx, d, ptr, size);
+#if defined(ARCH_X86)
+			arg_write(ctx, d, ptr, size);
+#endif
 			ptr += arg_read(ctx, d, ptr, size);
 			ptr += arg_read(ctx, d, ptr, size);
 			reg_map_set(&d->rd, R_MEMORY);
