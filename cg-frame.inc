@@ -282,20 +282,21 @@ static bool attr_w gen_load_raw(struct codegen_context *ctx, unsigned size, enum
 	bool skip_extend = ex == garbage;
 	ajla_assert_lo(ex < max_x, (file_line, "gen_load_raw: invalid extension %u", (unsigned)ex));
 	if (frame_t_is_const(slot)) {
-		unsigned real_type;
-		switch (size) {
-			case OP_SIZE_2: real_type = 0; break;
-			case OP_SIZE_4: real_type = 1; break;
-			case OP_SIZE_8: real_type = 2; break;
-			case OP_SIZE_10: real_type = 3; break;
-			case OP_SIZE_16: real_type = 4; break;
-			default:
-				internal(file_line, "gen_load_raw: invalid size %u", size);
-		}
 		if (reg_is_fp(reg)) {
+			unsigned real_type;
 			unsigned addr_reg;
 			int64_t addr_offset;
-			int const_idx = get_known_constant(ctx, size, frame_t_get_const(slot));
+			int const_idx;
+			switch (size) {
+				case OP_SIZE_2: real_type = 0; break;
+				case OP_SIZE_4: real_type = 1; break;
+				case OP_SIZE_8: real_type = 2; break;
+				case OP_SIZE_10: real_type = 3; break;
+				case OP_SIZE_16: real_type = 4; break;
+				default:
+					internal(file_line, "gen_load_raw: invalid size %u", size);
+			}
+			const_idx = get_known_constant(ctx, size, frame_t_get_const(slot));
 #if defined(ARCH_X86)
 			if (const_idx == 6) {
 				g(gen_3address_alu(ctx, OP_SIZE_16, ALU_XOR, reg, reg, reg, 0));
