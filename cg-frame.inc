@@ -450,7 +450,7 @@ static bool attr_w gen_load_raw(struct codegen_context *ctx, unsigned size, enum
 	}
 #endif
 #if defined(ARCH_SH4)
-	if (size == OP_SIZE_8 && reg_is_fp(reg)) {
+	if (FP_SPLIT_LOAD_STORE(1U << size) && reg_is_fp(reg)) {
 #if defined(C_LITTLE_ENDIAN)
 		const unsigned first_idx = 1;
 #else
@@ -855,7 +855,7 @@ static bool attr_w gen_store_raw(struct codegen_context *ctx, unsigned size, uns
 	}
 #endif
 #if defined(ARCH_SH4)
-	if (size == OP_SIZE_8 && reg_is_fp(reg)) {
+	if (FP_SPLIT_LOAD_STORE(1U << size) && reg_is_fp(reg)) {
 #if defined(C_LITTLE_ENDIAN)
 		const unsigned first_idx = 0;
 #else

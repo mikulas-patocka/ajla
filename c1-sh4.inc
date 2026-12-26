@@ -162,7 +162,7 @@ static bool reg_is_p(unsigned reg)
 #define SUPPORTED_FP_FMA		0x2
 #define FMA_NO_NEG			1
 #define FMA_NO_SUB			1
-
+#define FP_SPLIT_LOAD_STORE(real_size)	((real_size) >= 8)
 #define FP_REGISTERS(real_size)		((real_size) >= 8 ? 2 : 1)
 #define FP_ALIASES(real_size, reg, idx)	(!((reg) & 1) ? (reg) + (idx) : (reg))
 #define N_FP_ALIASES(real_size)		FP_REGISTERS(real_size)
