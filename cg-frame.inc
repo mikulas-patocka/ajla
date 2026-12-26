@@ -196,10 +196,10 @@ static int get_known_constant(struct codegen_context attr_unused *ctx, unsigned 
 	res |= (val >> 56) & 0x80;
 	return res;
 #endif
-#if defined(ARCH_S390)
+#if defined(ARCH_RISCV64) || defined(ARCH_S390)
 	static const uint8_t z[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 	uint8_t *ptr = cast_ptr(uint8_t *, ctx->fn) + c;
-	if (size == OP_SIZE_4 || size == OP_SIZE_8 || size == OP_SIZE_16) {
+	if (size == OP_SIZE_2 || size == OP_SIZE_4 || size == OP_SIZE_8 || size == OP_SIZE_16) {
 		if (!memcmp(ptr, z, 1U << size))
 			return 0;
 	}

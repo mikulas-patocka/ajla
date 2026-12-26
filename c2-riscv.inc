@@ -616,6 +616,20 @@ static bool attr_w cgen_btx(struct codegen_context *ctx, unsigned alu)
 	return true;
 }
 
+static bool attr_w cgen_fp_ldc(struct codegen_context *ctx, unsigned op_size)
+{
+	uint32_t mc;
+	uint8_t *arg1 = ctx->code_position;
+	ctx->code_position = arg1 + arg_size(*arg1);
+	mc = RISCV_FCVT_FROM_W;
+	mc |= RISCV_F_RNE;
+	mc |= riscv_fp_op_size(op_size);
+	mc |= (uint32_t)(arg1[0] & 0x1f) << 7;
+	mc |= (uint32_t)R_ZERO << 15;
+	cgen_rv(mc);
+	return true;
+}
+
 static bool attr_w cgen_fp_cmp_dest_reg(struct codegen_context *ctx, unsigned op_size, unsigned aux)
 {
 	uint32_t mc;
@@ -1057,6 +1071,11 @@ static bool attr_w cgen_insn(struct codegen_context *ctx, uint32_t insn)
 			if (unlikely(insn_op_size(insn) != OP_SIZE_8))
 				goto invalid_insn;
 			g(cgen_btx(ctx, insn_aux(insn)));
+			return true;
+		case INSN_FP_LDC:
+			if (unlikely(insn_aux(insn) != 0))
+				goto invalid_insn;
+			g(cgen_fp_ldc(ctx, insn_op_size(insn)));
 			return true;
 		case INSN_FP_CMP_DEST_REG:
 			g(cgen_fp_cmp_dest_reg(ctx, insn_op_size(insn), insn_aux(insn)));
