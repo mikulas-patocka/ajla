@@ -273,6 +273,10 @@ static const uint8_t fp_volatile[] = { R_F1, R_F3, R_F5, R_F7, R_F8, R_F9, R_F10
 
 #endif
 
+#ifndef FP_SPLIT_LOAD_STORE
+#define FP_SPLIT_LOAD_STORE(real_size)	false
+#endif
+
 #define reg_is_saved(r)	(((r) >= R_S0 && (r) <= R_S7) || (r) == R_GP || (r) == R_SP || (r) == R_FP || fp_reg_is_saved(r))
 
 static bool attr_w gen_load_constant(struct codegen_context *ctx, unsigned reg, uint64_t c)

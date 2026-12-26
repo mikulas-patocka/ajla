@@ -338,7 +338,7 @@ static bool attr_w gen_load_raw(struct codegen_context *ctx, unsigned size, enum
 		return true;
 	}
 #if defined(ARCH_MIPS)
-	if (reg_is_fp(reg) && size == OP_SIZE_8 && !MIPS_HAS_LS_DOUBLE) {
+	if (FP_SPLIT_LOAD_STORE(1U << size) && reg_is_fp(reg)) {
 #if defined(C_LITTLE_ENDIAN)
 		g(gen_load_raw(ctx, OP_SIZE_4, zero_x, base, slot, offset, true, reg));
 		g(gen_load_raw(ctx, OP_SIZE_4, zero_x, base, slot, offset + 4, true, reg + 1));
@@ -778,7 +778,7 @@ static bool attr_w gen_store_raw(struct codegen_context *ctx, unsigned size, uns
 	if (!ARCH_HAS_BWX)
 		size = maximum(OP_SIZE_4, size);
 #if defined(ARCH_MIPS)
-	if (reg_is_fp(reg) && size == OP_SIZE_8 && !MIPS_HAS_LS_DOUBLE) {
+	if (FP_SPLIT_LOAD_STORE(1U << size) && reg_is_fp(reg)) {
 #if defined(C_LITTLE_ENDIAN)
 		g(gen_store_raw(ctx, OP_SIZE_4, base, 0, offset, reg));
 		g(gen_store_raw(ctx, OP_SIZE_4, base, 0, offset + 4, reg + 1));
