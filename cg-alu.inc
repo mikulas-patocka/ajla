@@ -4351,6 +4351,8 @@ do_from_int:
 #if defined(ARCH_POWER)
 		if (OP_SIZE_INT == OP_SIZE_4)
 			goto do_upcall;
+		if (!cpu_test_feature(CPU_FEATURE_v206))
+			goto do_upcall;
 #endif
 		SET_FP_PRECISION(1);
 		target = gen_frame_target(ctx, slot_r, NO_FRAME_T, NO_FRAME_T, fr_scratch_1);
