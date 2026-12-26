@@ -180,6 +180,10 @@ static int get_known_constant(struct codegen_context attr_unused *ctx, unsigned 
 	} else {
 		return -1;
 	}
+#if defined(ARCH_ARM64)
+	if (!val && likely(cpu_test_feature(CPU_FEATURE_neon)))
+		return 0x100;
+#endif
 	if (val & ((1ULL << (56 - bits)) - 1))
 		return -1;
 	nb = !((val >> 62) & 1);

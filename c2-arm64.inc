@@ -29,6 +29,8 @@
 #define ARM64_CNT		0x0e205800U
 #define ARM64_ADDV		0x0e31b800U
 #define  ARM64_ADDV_SIZE		0x00c00000U
+#define ARM64_MOVI_S		0x0f000400U
+#define ARM64_MOVI_H		0x0f008400U
 #define ARM64_ADDSUB_IMM	0x11000000U
 #define  ARM64_ADDSUB_IMM_SHIFT12	0x00400000U
 #define  ARM64_ADDSUB_SET_FLAGS		0x20000000U
@@ -138,6 +140,7 @@
 #define  ARM64_LDPSTP_NEON_128		0x80000000U
 #define ARM64_MOV		0x2a0003e0U
 #define  ARM64_MOV_SIZE			0x80000000U
+#define ARM64_MOVI_D		0x2f00e400U
 #define ARM64_CB		0x34000000U
 #define  ARM64_CBZ_CBNZ			0x01000000U
 #define  ARM64_CBZ_SIZE			0x80000000U
@@ -929,6 +932,19 @@ static bool attr_w cgen_fp_ldc(struct codegen_context *ctx, unsigned op_size, un
 	uint32_t mc;
 	uint8_t *arg1 = ctx->code_position;
 	ctx->code_position = arg1 + arg_size(*arg1);
+	if (aux & 0x100) {
+		switch (op_size) {
+			case OP_SIZE_2:		mc = ARM64_MOVI_H; break;
+			case OP_SIZE_4:		mc = ARM64_MOVI_S; break;
+			case OP_SIZE_8:		mc = ARM64_MOVI_D; break;
+			default:		internal(file_line, "cgen_fp_ldc: invalid size %u", op_size);
+		}
+		mc |= (uint32_t)(aux & 0xe0) << 11;
+		mc |= (uint32_t)(aux & 0x1f) << 5;
+		mc |= arg1[0] & 31;
+		cgen_four(mc);
+		return true;
+	}
 	mc = ARM64_FMOV_IMM;
 	switch (op_size) {
 		case OP_SIZE_2:		mc |= ARM64_FP_ALU_HALF; break;
