@@ -66,19 +66,19 @@ static uint64_t dump_seq = 0;
  *	jmp size	- 2 bits
  */
 
-#define INSN_OPCODE			0x0000ffffUL
-#define INSN_OP_SIZE			0x00070000UL
-#define INSN_AUX			0x03f80000UL
-#define INSN_WRITES_FLAGS		0x0c000000UL
-#define INSN_JUMP_SIZE			0x30000000UL
-#define INSN_DELAY_SLOT			0x40000000UL
+#define INSN_OPCODE			0x00000fffUL
+#define INSN_OP_SIZE			0x00007000UL
+#define INSN_AUX			0x00ff8000UL
+#define INSN_WRITES_FLAGS		0x03000000UL
+#define INSN_JUMP_SIZE			0x0c000000UL
+#define INSN_DELAY_SLOT			0x10000000UL
 
 #define INSN_OPCODE_SHIFT		0
-#define INSN_OP_SIZE_SHIFT		16
-#define INSN_AUX_SHIFT			19
-#define INSN_WRITES_FLAGS_SHIFT		26
-#define INSN_JUMP_SIZE_SHIFT		28
-#define INSN_DELAY_SLOT_SHIFT		30
+#define INSN_OP_SIZE_SHIFT		12
+#define INSN_AUX_SHIFT			15
+#define INSN_WRITES_FLAGS_SHIFT		24
+#define INSN_JUMP_SIZE_SHIFT		26
+#define INSN_DELAY_SLOT_SHIFT		28
 
 #define insn_opcode(insn)		(((insn) >> INSN_OPCODE_SHIFT) & (INSN_OPCODE >> INSN_OPCODE_SHIFT))
 #define insn_op_size(insn)		(((insn) >> INSN_OP_SIZE_SHIFT) & (INSN_OP_SIZE >> INSN_OP_SIZE_SHIFT))

@@ -103,6 +103,7 @@
 #define ARM_VFNMA		0x0e900a40U
 #define ARM_VFMA		0x0ea00a00U
 #define ARM_VFMS		0x0ea00a40U
+#define ARM_VMOV_IMM		0x0eb00a00U
 #define ARM_VMOV		0x0eb00a40U
 #define ARM_VNEG		0x0eb10a40U
 #define ARM_VSQRT		0x0eb10ac0U
@@ -212,6 +213,7 @@
 #define T2_VFNMA		0xee900a40U
 #define T2_VFMA			0xeea00a00U
 #define T2_VFMS			0xeea00a40U
+#define T2_VMOV_IMM		0xeeb00a00U
 #define T2_VMOV			0xeeb00a40U
 #define T2_VNEG			0xeeb10a40U
 #define T2_VSQRT		0xeeb10ac0U
@@ -1447,6 +1449,28 @@ static bool attr_w cgen_mov_mask(struct codegen_context *ctx, unsigned aux)
 	return true;
 }
 
+static bool attr_w cgen_fp_ldc(struct codegen_context *ctx, unsigned op_size, unsigned aux)
+{
+	uint32_t mc;
+	uint8_t *arg1 = ctx->code_position;
+	ctx->code_position = arg1 + arg_size(*arg1);
+	mc = !ARM_T2 ? ARM_ALWAYS | ARM_VMOV_IMM : T2_VMOV_IMM;
+	switch (op_size) {
+		case OP_SIZE_4:		break;
+		case OP_SIZE_8:		mc |= ARM_V_D; break;
+		default:		internal(file_line, "cgen_fp_ldc: invalid size %u", op_size);
+	}
+	mc |= (uint32_t)(arg1[0] & 0x1e) << 11;
+	mc |= (uint32_t)(arg1[0] & 1) << 22;
+	mc |= aux & 0xf;
+	mc |= (uint32_t)(aux & 0xf0) << 12;
+	if (!ARM_T2)
+		cgen_arm(mc);
+	else
+		cgen_t2(mc);
+	return true;
+}
+
 static bool attr_w cgen_fp_cmp(struct codegen_context *ctx, unsigned op_size)
 {
 	uint32_t mc;
@@ -1977,6 +2001,9 @@ static bool attr_w cgen_insn(struct codegen_context *ctx, uint32_t insn)
 			if (unlikely(insn_op_size(insn) != OP_SIZE_NATIVE))
 				goto invalid_insn;
 			g(cgen_mov_mask(ctx, insn_aux(insn)));
+			return true;
+		case INSN_FP_LDC:
+			g(cgen_fp_ldc(ctx, insn_op_size(insn), insn_aux(insn)));
 			return true;
 		case INSN_FP_CMP:
 			g(cgen_fp_cmp(ctx, insn_op_size(insn)));

@@ -158,6 +158,40 @@ crash:
 
 static int get_known_constant(struct codegen_context attr_unused *ctx, unsigned attr_unused size, frame_t attr_unused c)
 {
+#if defined(ARCH_ARM)
+	uint8_t *ptr = cast_ptr(uint8_t *, ctx->fn) + c;
+	uint64_t val;
+	unsigned bits, i;
+	bool nb;
+	int res;
+	if (size == OP_SIZE_2) {
+		uint16_t x;
+		memcpy(&x, ptr, 2);
+		val = (uint64_t)x << 48;
+		bits = 2;
+	} else if (size == OP_SIZE_4) {
+		uint32_t x;
+		memcpy(&x, ptr, 4);
+		val = (uint64_t)x << 32;
+		bits = 5;
+	} else if (size == OP_SIZE_8) {
+		memcpy(&val, ptr, 8);
+		bits = 8;
+	} else {
+		return -1;
+	}
+	if (val & ((1ULL << (56 - bits)) - 1))
+		return -1;
+	nb = !((val >> 62) & 1);
+	for (i = 0; i < bits; i++) {
+		bool b = (val >> (61 - i)) & 1;
+		if (b != nb)
+			return -1;
+	}
+	res = (val >> (56 - bits)) & 0x7f;
+	res |= (val >> 56) & 0x80;
+	return res;
+#endif
 #if defined(ARCH_S390)
 	static const uint8_t z[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 	uint8_t *ptr = cast_ptr(uint8_t *, ctx->fn) + c;
@@ -244,14 +278,33 @@ static bool attr_w gen_load_raw(struct codegen_context *ctx, unsigned size, enum
 	bool skip_extend = ex == garbage;
 	ajla_assert_lo(ex < max_x, (file_line, "gen_load_raw: invalid extension %u", (unsigned)ex));
 	if (frame_t_is_const(slot)) {
+		unsigned real_type;
+		switch (size) {
+			case OP_SIZE_2: real_type = 0; break;
+			case OP_SIZE_4: real_type = 1; break;
+			case OP_SIZE_8: real_type = 2; break;
+			case OP_SIZE_10: real_type = 3; break;
+			case OP_SIZE_16: real_type = 4; break;
+			default:
+				internal(file_line, "gen_load_raw: invalid size %u", size);
+		}
 		if (reg_is_fp(reg)) {
 			unsigned addr_reg;
 			int64_t addr_offset;
 			int const_idx = get_known_constant(ctx, size, frame_t_get_const(slot));
+#if defined(ARCH_X86)
 			if (const_idx == 6) {
 				g(gen_3address_alu(ctx, OP_SIZE_16, ALU_XOR, reg, reg, reg, 0));
 				return true;
 			}
+#else
+			if (const_idx >= 0 && (SUPPORTED_FP >> real_type) & 1) {
+				SET_FP_PRECISION(real_type);
+				gen_insn(INSN_FP_LDC, size, const_idx, 0);
+				gen_one(reg);
+				return true;
+			}
+#endif
 			g(gen_pool_address(ctx, size, frame_t_get_const(slot), &addr_reg, &addr_offset));
 			g(gen_load_raw(ctx, size, native, addr_reg, 0, addr_offset, false, reg));
 			return true;

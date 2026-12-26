@@ -82,6 +82,7 @@
 #define  ARM64_FP_ALU_DOUBLE		0x00400000U
 #define  ARM64_FP_ALU_HALF		0x00c00000U
 #define ARM64_FCSEL		0x1e200c00U
+#define ARM64_FMOV_IMM		0x1e201000U
 #define ARM64_FCMP		0x1e202000U
 #define  ARM64_FCMP_ZERO		0x00000008U
 #define  ARM64_FCMP_SINGLE		0x00000000U
@@ -923,6 +924,24 @@ static bool attr_w cgen_mov_mask(struct codegen_context *ctx, unsigned aux)
 	return true;
 }
 
+static bool attr_w cgen_fp_ldc(struct codegen_context *ctx, unsigned op_size, unsigned aux)
+{
+	uint32_t mc;
+	uint8_t *arg1 = ctx->code_position;
+	ctx->code_position = arg1 + arg_size(*arg1);
+	mc = ARM64_FMOV_IMM;
+	switch (op_size) {
+		case OP_SIZE_2:		mc |= ARM64_FP_ALU_HALF; break;
+		case OP_SIZE_4:		mc |= ARM64_FP_ALU_SINGLE; break;
+		case OP_SIZE_8:		mc |= ARM64_FP_ALU_DOUBLE; break;
+		default:		internal(file_line, "cgen_fp_ldc: invalid size %u", op_size);
+	}
+	mc |= (uint32_t)aux << 13;
+	mc |= arg1[0] & 31;
+	cgen_four(mc);
+	return true;
+}
+
 static bool attr_w cgen_fp_cmp(struct codegen_context *ctx, unsigned op_size)
 {
 	uint32_t mc;
@@ -1425,6 +1444,9 @@ static bool attr_w cgen_insn(struct codegen_context *ctx, uint32_t insn)
 			if (unlikely(insn_op_size(insn) != OP_SIZE_8))
 				goto invalid_insn;
 			g(cgen_mov_mask(ctx, insn_aux(insn)));
+			return true;
+		case INSN_FP_LDC:
+			g(cgen_fp_ldc(ctx, insn_op_size(insn), insn_aux(insn)));
 			return true;
 		case INSN_FP_CMP:
 			g(cgen_fp_cmp(ctx, insn_op_size(insn)));
