@@ -937,7 +937,12 @@ static bool attr_w gen_call(struct codegen_context *ctx, code_t code, frame_t fn
 
 	g(gen_store_raw(ctx, stack_op_size, R_FRAME, 0, new_fp_offset + frame_offs(available_slots), R_SCRATCH_1));
 	g(gen_frame_store_imm_raw(ctx, log_2(sizeof(ip_t)), 0, new_fp_offset + frame_offs(previous_ip_bytes), (ctx->current_position - da(ctx->fn,function)->code) * sizeof(code_t)));
+#if 0
+	g(gen_load_raw(ctx, log_2(sizeof(timestamp_t)), garbage, R_FRAME, 0, frame_offs(timestamp), false, R_SCRATCH_1));
+	g(gen_store_raw(ctx, log_2(sizeof(timestamp_t)), R_FRAME, 0, new_fp_offset + frame_offs(timestamp), R_SCRATCH_1));
+#else
 	g(gen_memcpy_raw(ctx, R_FRAME, new_fp_offset + frame_offs(timestamp), R_FRAME, frame_offs(timestamp), sizeof(timestamp_t), align_of(timestamp_t), false, true));
+#endif
 	call_mode = likely(code == OPCODE_CALL) ? CALL_MODE_NORMAL : CALL_MODE_STRICT;
 	g(gen_frame_store_imm_raw(ctx, log_2(sizeof(uchar_efficient_t)), 0, new_fp_offset + frame_offs(mode), call_mode));
 
@@ -964,7 +969,12 @@ static bool attr_w gen_call(struct codegen_context *ctx, code_t code, frame_t fn
 			g(gen_test_1_cached(ctx, src_arg->slot, non_flat_label));
 			if (dest_arg->may_be_flat) {
 				const struct type *t = get_type_of_local(ctx, src_arg->slot);
-				g(gen_memcpy_raw(ctx, R_FRAME, new_fp_offset + (size_t)dest_arg->slot * slot_size, R_FRAME, (size_t)src_arg->slot * slot_size, t->size, t->align, false, false));
+				if (slot_is_register(ctx, src_arg->slot) && reg_is_saved(ctx->registers[src_arg->slot])) {
+					unsigned size = spill_size(t);
+					g(gen_store_raw(ctx, size, R_FRAME, dest_arg->slot, new_fp_offset, ctx->registers[src_arg->slot]));
+				} else {
+					g(gen_memcpy_raw(ctx, R_FRAME, new_fp_offset + (size_t)dest_arg->slot * slot_size, R_FRAME, (size_t)src_arg->slot * slot_size, t->size, t->align, false, false));
+				}
 			} else {
 				g(gen_upcall_start(ctx, offsetof(struct cg_upcall_vector_s, cg_upcall_flat_to_data), 2, false));
 
