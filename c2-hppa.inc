@@ -175,6 +175,7 @@
 #define  PARISC_FCNVXF_FROM_LONG	0x00000800U
 #define  PARISC_FCNVXF_TO_DOUBLE	0x00002000U
 #define PARISC_FSQRT		0x38008000U
+#define PARISC_FRND		0x3800a000U
 #define PARISC_FNEG		0x3800c000U
 #define PARISC_FCNVFXT		0x38018200U
 #define  PARISC_FCNVFXT_FROM_DOUBLE	0x00000800U
@@ -1347,6 +1348,7 @@ static bool attr_w cgen_fp_alu1(struct codegen_context *ctx, unsigned op_size, u
 	switch (aux) {
 		case FP_ALU1_NEG:	mc = PARISC_FNEG; break;
 		case FP_ALU1_SQRT:	mc = PARISC_FSQRT; break;
+		case FP_ALU1_ROUND:	mc = PARISC_FRND; break;
 		default:		internal(file_line, "cgen_fp_alu1: invalid alu %u", aux);
 	}
 	switch (op_size) {

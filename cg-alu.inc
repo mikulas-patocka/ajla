@@ -3894,6 +3894,7 @@ do_alu:
 #elif defined(ARCH_PARISC)
 		(fp_alu == FP_ALU1_NEG && PA_20) ||
 		fp_alu == FP_ALU1_SQRT ||
+		fp_alu == FP_ALU1_ROUND ||
 #elif defined(ARCH_POWER)
 		fp_alu == FP_ALU1_NEG ||
 		(fp_alu == FP_ALU1_SQRT && cpu_test_feature(CPU_FEATURE_p2) && real_type != 4) ||
