@@ -115,8 +115,7 @@
 #define RISCV_FMUL		0x10000053U
 #define RISCV_FDIV		0x18000053U
 #define RISCV_FSGNJ		0x20000053U
-#define RISCV_FCVT_S_D		0x40107053U
-#define RISCV_FCVT_D_S		0x42000053U
+#define RISCV_FCVT		0x40000053U
 #define RISCV_FLE		0xa0000053U
 #define RISCV_FCVT_TO_W		0xc0000053U
 #define RISCV_FCVT_TO_L		0xc0200053U
@@ -781,13 +780,9 @@ static bool attr_w cgen_fp_cvt(struct codegen_context *ctx, unsigned from_op_siz
 	uint8_t *arg1 = ctx->code_position;
 	uint8_t *arg2 = arg1 + arg_size(*arg1);
 	ctx->code_position = arg2 + arg_size(*arg2);
-	if (from_op_size == OP_SIZE_4 && to_op_size == OP_SIZE_8) {
-		mc = RISCV_FCVT_D_S;
-	} else if (from_op_size == OP_SIZE_8 && to_op_size == OP_SIZE_4) {
-		mc = RISCV_FCVT_S_D;
-	} else {
-		internal(file_line, "cgen_fp_cvt: invalid types %u, %u", from_op_size, to_op_size);
-	}
+	mc = RISCV_FCVT;
+	mc |= riscv_fp_op_size(to_op_size);
+	mc |= riscv_fp_op_size(from_op_size) >> 5;
 	mc |= (uint32_t)(arg1[0] & 0x1f) << 7;
 	mc |= (uint32_t)(arg2[0] & 0x1f) << 15;
 	cgen_rv(mc);

@@ -144,7 +144,7 @@ uint16_t float_to_half(float x);
 	!(defined(__ARM_FP) && !defined(__ARM_FP16_FORMAT_IEEE)) && \
 	!(defined(ARCH_ARM32) && CLANG_ATLEAST(5,0,0))	/* clang 5, 6, 7 fail fp16 bist */
 #define TEST_HALF_FLOAT_CONVERSION
-#if (defined(__ARM_FP) && __ARM_FP & 2) || defined(__F16C__)
+#if (defined(__ARM_FP) && __ARM_FP & 2) || defined(__F16C__) || defined(__riscv_zfhmin)
 #define HAVE_NATIVE_FP16
 #ifdef HAVE___FP16
 typedef __fp16 real16_t;

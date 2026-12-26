@@ -165,7 +165,9 @@
 #define FR_SCRATCH_2	R_FT1
 #define FR_SCRATCH_3	R_FT2
 
-#define SUPPORTED_FP		0x6
+#define SUPPORTED_FP		(0x6 + cpu_test_feature(CPU_FEATURE_zfh))
+#define RISCV_HFMIN		cpu_test_feature(CPU_FEATURE_zfhmin)
+#define SUPPORTED_FP_CVT(f, t)	(((SUPPORTED_FP | RISCV_HFMIN) >> (f)) & ((SUPPORTED_FP | RISCV_HFMIN) >> (t)) & 1)
 #define SUPPORTED_FP_FMA	SUPPORTED_FP
 #define FP_REGISTERS(real_size) 1
 
