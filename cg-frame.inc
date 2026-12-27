@@ -158,7 +158,7 @@ crash:
 
 static int get_known_constant(struct codegen_context attr_unused *ctx, unsigned attr_unused size, frame_t attr_unused c)
 {
-#if defined(ARCH_ALPHA) || defined(ARCH_ARM)
+#if defined(ARCH_ALPHA) || defined(ARCH_ARM) || defined(ARCH_PARISC)
 	uint8_t *ptr = cast_ptr(uint8_t *, ctx->fn) + c;
 	uint64_t val;
 	unsigned bits, i;
@@ -191,6 +191,13 @@ static int get_known_constant(struct codegen_context attr_unused *ctx, unsigned 
 		return 1;
 	if (val == 0x4000000000000000ULL)
 		return 2;
+	return -1;
+#endif
+#if defined(ARCH_PARISC)
+	if (!val)
+		return 0;
+	if (val == 0x8000000000000000ULL)
+		return 1;
 	return -1;
 #endif
 #if defined(ARCH_ARM64)
