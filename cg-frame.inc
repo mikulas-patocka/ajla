@@ -216,7 +216,7 @@ static int get_known_constant(struct codegen_context attr_unused *ctx, unsigned 
 	res |= (val >> 56) & 0x80;
 	return res;
 #endif
-#if defined(ARCH_POWER) || defined(ARCH_RISCV64) || defined(ARCH_S390)
+#if defined(ARCH_LOONGARCH64) || defined(ARCH_POWER) || defined(ARCH_RISCV64) || defined(ARCH_S390)
 	static const uint8_t z[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 	uint8_t *ptr = cast_ptr(uint8_t *, ctx->fn) + c;
 #if defined(ARCH_POWER)

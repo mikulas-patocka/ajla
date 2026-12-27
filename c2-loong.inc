@@ -661,6 +661,16 @@ invalid:
 	return false;
 }
 
+static bool attr_w cgen_fp_ldc(struct codegen_context *ctx, unsigned op_size)
+{
+	uint32_t mc;
+	uint8_t *arg1 = ctx->code_position;
+	ctx->code_position = arg1 + arg_size(*arg1);
+	mc = op_size == OP_SIZE_4 ? LOONG_MOVGR2FR_W : LOONG_MOVGR2FR_D;
+	cgen_2r(mc, arg1[0] & 0x1f, R_ZERO);
+	return true;
+}
+
 static bool attr_w cgen_fp_cmp_cond(struct codegen_context *ctx, unsigned op_size, unsigned aux)
 {
 	uint32_t mc;
@@ -1120,6 +1130,11 @@ static bool attr_w cgen_insn(struct codegen_context *ctx, uint32_t insn)
 			if (unlikely(insn_op_size(insn) != OP_SIZE_8))
 				goto invalid_insn;
 			g(cgen_mov_mask(ctx, insn_aux(insn)));
+			return true;
+		case INSN_FP_LDC:
+			if (unlikely(insn_aux(insn) != 0))
+				goto invalid_insn;
+			g(cgen_fp_ldc(ctx, insn_op_size(insn)));
 			return true;
 		case INSN_FP_CMP_COND:
 			g(cgen_fp_cmp_cond(ctx, insn_op_size(insn), insn_aux(insn)));
