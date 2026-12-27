@@ -4286,7 +4286,7 @@ do_from_int:
 	if ((SUPPORTED_FP >> real_type) & 1) {
 		int attr_unused int_op_size = OP_SIZE_INT;
 		SET_FP_PRECISION(real_type);
-#if defined(ARCH_ALPHA) || defined(ARCH_ARM32) || defined(ARCH_LOONGARCH64) || defined(ARCH_MIPS) || defined(ARCH_PARISC) || defined(ARCH_POWER) || defined(ARCH_SPARC)
+#if defined(ARCH_ALPHA) || defined(ARCH_ARM32) || defined(ARCH_MIPS) || defined(ARCH_PARISC) || defined(ARCH_POWER) || defined(ARCH_SPARC)
 #if defined(ARCH_POWER)
 		if (int_op_size == OP_SIZE_4)
 			goto do_upcall;
@@ -4321,6 +4321,16 @@ do_from_int:
 		g(gen_mov(ctx, OP_SIZE_NATIVE, target, reg1));
 
 		gen_insn(INSN_FP_FROM_INT64, op_size, 0, 0);
+		gen_one(target);
+		gen_one(target);
+
+		g(gen_frame_store(ctx, op_size, slot_r, 0, target));
+		return true;
+#elif defined(ARCH_LOONGARCH64)
+		target = gen_frame_target(ctx, slot_r, NO_FRAME_T, NO_FRAME_T, fr_scratch_1);
+		g(gen_frame_get(ctx, OP_SIZE_INT, garbage, slot_1, target, &reg1));
+
+		gen_insn(OP_SIZE_INT == OP_SIZE_4 ? INSN_FP_FROM_INT32 : INSN_FP_FROM_INT64, op_size, 0, 0);
 		gen_one(target);
 		gen_one(target);
 
