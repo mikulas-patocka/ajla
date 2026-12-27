@@ -649,6 +649,26 @@ static bool attr_w cgen_movr(struct codegen_context *ctx, unsigned aux)
 	return true;
 }
 
+static bool attr_w cgen_fp_ldc(struct codegen_context *ctx, unsigned aux)
+{
+	uint8_t *arg1 = ctx->code_position;
+	ctx->code_position = arg1 + arg_size(*arg1);
+	switch (aux) {
+		case 0:
+			g(cgen_fp_operate(ctx, ALPHA_CPYS, R_FZERO, R_FZERO, arg1[0]));
+			break;
+		case 1:
+			g(cgen_fp_operate(ctx, ALPHA_CPYSN, R_FZERO, R_FZERO, arg1[0]));
+			break;
+		case 2:
+			g(cgen_fp_operate(ctx, ALPHA_CMPTEQ, R_FZERO, R_FZERO, arg1[0]));
+			break;
+		default:
+			internal(file_line, "cgen_fp_ldc: invalid constant %u", aux);
+	}
+	return true;
+}
+
 static bool attr_w cgen_fp_cmp_trap(struct codegen_context *ctx, unsigned aux)
 {
 	uint32_t mc;
@@ -1021,6 +1041,9 @@ static bool attr_w cgen_insn(struct codegen_context *ctx, uint32_t insn)
 			return true;
 		case INSN_MOVR:
 			g(cgen_movr(ctx, insn_aux(insn)));
+			return true;
+		case INSN_FP_LDC:
+			g(cgen_fp_ldc(ctx, insn_aux(insn)));
 			return true;
 		case INSN_FP_CMP_DEST_REG_TRAP:
 			if (unlikely(insn_op_size(insn) != OP_SIZE_4) && unlikely(insn_op_size(insn) != OP_SIZE_8))
