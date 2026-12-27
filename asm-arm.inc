@@ -40,6 +40,11 @@
 #define dynamic_test		(elf_hwcap & (1 << 6))
 #include "asm-1.inc"
 
+#define feature_name		vfpv3
+#define static_test_vfpv3	0
+#define dynamic_test		(elf_hwcap & (1 << 13))
+#include "asm-1.inc"
+
 #define feature_name		vfpd32
 #define static_test_vfpd32	0
 #define dynamic_test		(elf_hwcap & (1 << 19))

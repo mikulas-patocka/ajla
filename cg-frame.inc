@@ -164,6 +164,10 @@ static int get_known_constant(struct codegen_context attr_unused *ctx, unsigned 
 	unsigned bits, i;
 	bool nb;
 	int res;
+#if defined(ARCH_ARM32)
+	if (unlikely(!cpu_test_feature(CPU_FEATURE_vfpv3)))
+		return -1;
+#endif
 	if (size == OP_SIZE_2) {
 		uint16_t x;
 		memcpy(&x, ptr, 2);
