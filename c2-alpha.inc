@@ -721,6 +721,8 @@ static bool attr_w cgen_fp_alu(struct codegen_context *ctx, unsigned op_size, un
 	uint8_t *arg2 = arg1 + arg_size(*arg1);
 	uint8_t *arg3 = arg2 + arg_size(*arg2);
 	ctx->code_position = arg3 + arg_size(*arg3);
+	if (unlikely(arg1[0] == arg2[0]) || unlikely(arg1[0] == arg3[0]))
+		internal(file_line, "cgen_fp_alu: registers overlap: %u, %02x, %02x, %02x", aux, arg1[0], arg2[0], arg3[0]);
 	switch (aux) {
 		case FP_ALU_ADD:	mc = op_size == OP_SIZE_4 ? ALPHA_ADDS_SU : ALPHA_ADDT_SU; break;
 		case FP_ALU_SUB:	mc = op_size == OP_SIZE_4 ? ALPHA_SUBS_SU : ALPHA_SUBT_SU; break;
@@ -739,6 +741,8 @@ static bool attr_w cgen_fp_alu1(struct codegen_context *ctx, unsigned attr_unuse
 	uint8_t *arg1 = ctx->code_position;
 	uint8_t *arg2 = arg1 + arg_size(*arg1);
 	ctx->code_position = arg2 + arg_size(*arg2);
+	if (unlikely(arg1[0] == arg2[0]))
+		internal(file_line, "cgen_fp_alu1: registers overlap: %u, %02x, %02x", aux, arg1[0], arg2[0]);
 	switch (aux) {
 		case FP_ALU1_NEG:	g(cgen_fp_operate(ctx, ALPHA_CPYSN, arg2[0], arg2[0], arg1[0]));
 					break;

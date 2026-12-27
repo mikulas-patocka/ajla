@@ -3335,7 +3335,11 @@ do_alu:
 				slot_1 = slot_x;
 			}
 #endif
+#if defined(ARCH_ALPHA)
+			target = gen_frame_target(ctx, slot_r, slot_1, slot_2, fr_scratch_3);
+#else
 			target = gen_frame_target(ctx, slot_r, NO_FRAME_T, !ARCH_IS_3ADDRESS_FP ? slot_2 : NO_FRAME_T, fr_scratch_1);
+#endif
 			g(gen_frame_get(ctx, op_size, garbage, slot_1, fr_scratch_1, &reg1));
 			if (slot_is_register(ctx, slot_2)) {
 				g(gen_3address_fp_alu(ctx, op_size, fp_alu, target, reg1, ctx->registers[slot_2]));
@@ -3969,7 +3973,10 @@ do_alu:
 			}
 			return true;
 		}
-#if defined(FR_SCRATCH_2)
+#if defined(ARCH_ALPHA)
+		g(gen_frame_get(ctx, op_size, zero_x, slot_1, fr_scratch_1, &reg1));
+		target = gen_frame_target(ctx, slot_r, slot_1, NO_FRAME_T, fr_scratch_2);
+#elif defined(FR_SCRATCH_2)
 		g(gen_frame_get(ctx, op_size, zero_x, slot_1, fr_scratch_1, &reg1));
 		target = gen_frame_target(ctx, slot_r, NO_FRAME_T, NO_FRAME_T, fr_scratch_2);
 #if defined(ARCH_SH4)
