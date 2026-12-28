@@ -287,7 +287,7 @@ static const long double constants[31] = {
 	if (cpu_test_feature(CPU_FEATURE_zfa)) {
 		unsigned i;
 		for (i = 0; i < n_array_elements(constants); i++) {
-			if (likely(constants[i] != 0) && constants[i] == val)
+			if (i != 1 && constants[i] == val)
 				return i;
 		}
 	}
