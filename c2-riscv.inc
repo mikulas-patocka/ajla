@@ -125,6 +125,7 @@
 #define RISCV_FLT		0xa0001053U
 #define RISCV_FSGNJX		0x20002053U
 #define RISCV_FEQ		0xa0002053U
+#define RISCV_FROUND		0x40400053U
 #define RISCV_FSQRT		0x58000053U
 #define  RISCV_F_RNE			0x00000000U
 #define  RISCV_F_RTZ			0x00001000U
@@ -712,6 +713,26 @@ static bool attr_w cgen_fp_alu1(struct codegen_context *ctx, unsigned op_size, u
 					mc |= (uint32_t)(arg1[0] & 0x1f) << 7;
 					mc |= (uint32_t)(arg2[0] & 0x1f) << 15;
 					mc |= RISCV_F_RNE;
+					break;
+		case FP_ALU1_ROUND:	mc = RISCV_FROUND;
+					mc |= (uint32_t)(arg1[0] & 0x1f) << 7;
+					mc |= (uint32_t)(arg2[0] & 0x1f) << 15;
+					mc |= RISCV_F_RNE;
+					break;
+		case FP_ALU1_FLOOR:	mc = RISCV_FROUND;
+					mc |= (uint32_t)(arg1[0] & 0x1f) << 7;
+					mc |= (uint32_t)(arg2[0] & 0x1f) << 15;
+					mc |= RISCV_F_RDN;
+					break;
+		case FP_ALU1_CEIL:	mc = RISCV_FROUND;
+					mc |= (uint32_t)(arg1[0] & 0x1f) << 7;
+					mc |= (uint32_t)(arg2[0] & 0x1f) << 15;
+					mc |= RISCV_F_RUP;
+					break;
+		case FP_ALU1_TRUNC:	mc = RISCV_FROUND;
+					mc |= (uint32_t)(arg1[0] & 0x1f) << 7;
+					mc |= (uint32_t)(arg2[0] & 0x1f) << 15;
+					mc |= RISCV_F_RTZ;
 					break;
 		default:		internal(file_line, "cgen_fp_alu1: invalid alu %u", aux);
 	}

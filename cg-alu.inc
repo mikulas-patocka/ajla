@@ -3876,7 +3876,7 @@ do_alu:
 #if defined(ARCH_ALPHA)
 		fp_alu == FP_ALU1_NEG ||
 		(fp_alu == FP_ALU1_SQRT && cpu_test_feature(CPU_FEATURE_fix)) ||
-#elif defined(ARCH_ARM32) || defined(ARCH_SPARC) || defined(ARCH_RISCV64) || defined(ARCH_SH4)
+#elif defined(ARCH_ARM32) || defined(ARCH_SPARC) || defined(ARCH_SH4)
 		fp_alu == FP_ALU1_NEG ||
 		fp_alu == FP_ALU1_SQRT ||
 #elif defined(ARCH_ARM64)
@@ -3902,6 +3902,10 @@ do_alu:
 #elif defined(ARCH_POWER)
 		fp_alu == FP_ALU1_NEG ||
 		(fp_alu == FP_ALU1_SQRT && cpu_test_feature(CPU_FEATURE_p2) && real_type != 4) ||
+#elif defined(ARCH_RISCV64)
+		fp_alu == FP_ALU1_NEG ||
+		fp_alu == FP_ALU1_SQRT ||
+		(OP_IS_ROUND(fp_alu) && cpu_test_feature(CPU_FEATURE_zfa)) ||
 #elif defined(ARCH_S390)
 		true ||
 #elif defined(ARCH_X86)
