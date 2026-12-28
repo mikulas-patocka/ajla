@@ -170,6 +170,8 @@
 #define LOONG_FST_S		0x2b400000U
 #define LOONG_FLD_D		0x2b800000U
 #define LOONG_FST_D		0x2bc00000U
+#define LOONG_VLDREPL_H		0x30400000U
+#define LOONG_VSTELM_H		0x31400000U
 #define LOONG_LDX_B		0x38000000U
 #define LOONG_LDX_H		0x38040000U
 #define LOONG_LDX_W		0x38080000U
@@ -198,6 +200,8 @@
 #define LOONG_BGE		0x64000000U
 #define LOONG_BLTU		0x68000000U
 #define LOONG_BGEU		0x6c000000U
+#define LOONG_VFCVT_H_S		0x71460000U
+#define LOONG_VFCVT_S_H		0x729de800U
 
 
 #define cgen_i26(opcode, imm)			cgen_four((opcode) | ((imm) & 0xffffU) << 10 | ((imm) & 0x3ff0000) >> 16)
@@ -256,6 +260,7 @@ invalid:
 
 static bool attr_w cgen_mov(struct codegen_context *ctx, unsigned size, bool sx)
 {
+	uint32_t mc;
 	int64_t imm;
 	uint8_t *arg1 = ctx->code_position;
 	uint8_t *arg2 = arg1 + arg_size(*arg1);
@@ -366,6 +371,15 @@ static bool attr_w cgen_mov(struct codegen_context *ctx, unsigned size, bool sx)
 					goto invalid;
 			}
 		}
+		if (arg2[0] == ARG_ADDRESS_1 && size == OP_SIZE_2) {
+			imm = get_imm(&arg2[2]);
+			if (!(imm >= -0x800 && imm < 0x800 && !(imm & 1)))
+				goto invalid;
+			mc = LOONG_VLDREPL_H;
+			mc |= (uint32_t)(imm & 0xfff) << 9;
+			cgen_2r(mc, arg1[0] & 31, arg2[1]);
+			return true;
+		}
 		if (arg2[0] == ARG_ADDRESS_1 || arg2[0] == ARG_ADDRESS_2) {
 			return cgen_ld_st(ctx, ld_fp, size, arg1[0] & 0x1f, arg2);
 		}
@@ -376,6 +390,15 @@ static bool attr_w cgen_mov(struct codegen_context *ctx, unsigned size, bool sx)
 			return cgen_ld_st(ctx, st, size, arg2[0], arg1);
 		}
 		if (reg_is_fp(arg2[0])) {
+			if (arg1[0] == ARG_ADDRESS_1 && size == OP_SIZE_2) {
+				imm = get_imm(&arg1[2]);
+				if (!(imm >= -0x100 && imm < 0x100 && !(imm & 1)))
+					goto invalid;
+				mc = LOONG_VSTELM_H;
+				mc |= (uint32_t)(imm & 0x1ff) << 9;
+				cgen_2r(mc, arg2[0] & 31, arg1[1]);
+				return true;
+			}
 			return cgen_ld_st(ctx, st_fp, size, arg2[0] & 0x1f, arg1);
 		}
 		if (arg2[0] == ARG_IMM) {
@@ -822,7 +845,12 @@ static bool attr_w cgen_fp_cvt(struct codegen_context *ctx, unsigned from_op_siz
 	uint8_t *arg1 = ctx->code_position;
 	uint8_t *arg2 = arg1 + arg_size(*arg1);
 	ctx->code_position = arg2 + arg_size(*arg2);
-	if (from_op_size == OP_SIZE_4 && to_op_size == OP_SIZE_8) {
+	if (from_op_size == OP_SIZE_2 && to_op_size == OP_SIZE_4) {
+		mc = LOONG_VFCVT_S_H;
+	} else if (from_op_size == OP_SIZE_4 && to_op_size == OP_SIZE_2) {
+		mc = LOONG_VFCVT_H_S;
+		mc |= (uint32_t)(arg2[0] & 0x1f) << 10;
+	} else if (from_op_size == OP_SIZE_4 && to_op_size == OP_SIZE_8) {
 		mc = LOONG_FCVT_D_S;
 	} else if (from_op_size == OP_SIZE_8 && to_op_size == OP_SIZE_4) {
 		mc = LOONG_FCVT_S_D;

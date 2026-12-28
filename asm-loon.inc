@@ -20,3 +20,8 @@
 #define static_test_unaligned	0
 #define dynamic_test		((cpucfg_1 >> 20) & 1)
 #include "asm-1.inc"
+
+#define feature_name		lsx
+#define static_test_lsx		0
+#define dynamic_test		((cpucfg_2 >> 6) & 1)
+#include "asm-1.inc"

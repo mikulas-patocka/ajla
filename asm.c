@@ -257,6 +257,7 @@ static void ia64_read_cpuid(void)
 #ifdef ARCH_LOONGARCH64
 
 static uint32_t cpucfg_1 = 0;
+static uint32_t cpucfg_2 = 0;
 static void loongarch_read_cpucfg(void)
 {
 	char *c;
@@ -266,6 +267,7 @@ static void loongarch_read_cpucfg(void)
 	str_add_hex(&c, &cs, "846c00002000004c");
 	fn = os_code_map(cast_ptr(uint8_t *, c), cs, NULL);
 	cpucfg_1 = fn(1);
+	cpucfg_2 = fn(2);
 	os_code_unmap(fn, cs);
 }
 

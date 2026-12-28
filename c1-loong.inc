@@ -47,7 +47,7 @@
 #define ARCH_HAS_MUL			1
 #define ARCH_HAS_DIV			1
 #define ARCH_HAS_ANDN			1
-#define ARCH_HAS_2REG_M(st, fp, sz, sh, im)	(!(sh) && !(im))
+#define ARCH_HAS_2REG_M(st, fp, sz, sh, im)	(!(sh) && !(im) && !((fp) && (sz) == OP_SIZE_2))
 #define ARCH_HAS_BTX(btx, size, cnst)	(((btx) == BTX_BTR || (btx) == BTX_BTEXT) && (cnst))
 #define ARCH_HAS_SHIFTED_ADD(bits)	((bits) <= 4)
 #define ARCH_HAS_CMOV			0
@@ -170,6 +170,7 @@
 
 #define SUPPORTED_FP		0x6
 #define SUPPORTED_FP_FMA	SUPPORTED_FP
+#define SUPPORTED_FP_CVT(f, t)	(((f) == 0 && (t) == 1) || ((f) == 1 && (t) == 0) ? cpu_test_feature(CPU_FEATURE_lsx) : ((SUPPORTED_FP >> (f)) & (SUPPORTED_FP >> (t)) & 1))
 #define SUPPORTED_FP_CMP_SELECT	SUPPORTED_FP
 #define FMA_NO_NEG		(!(fast_math & FAST_MATH_UNSIGNED_ZERO))
 #define FP_REGISTERS(real_size) 1
@@ -265,16 +266,25 @@ static bool attr_w gen_load_constant(struct codegen_context *ctx, unsigned reg, 
 	return true;
 }
 
+static bool is_direct_const(int64_t imm, unsigned purpose, unsigned size);
+
 static bool attr_w gen_address(struct codegen_context *ctx, unsigned base, int64_t imm, unsigned purpose, unsigned size)
 {
 	ctx->base_reg = base;
 	ctx->offset_imm = imm;
 	ctx->offset_reg = false;
 	switch (purpose) {
+		case IMM_PURPOSE_VLDR_VSTR_OFFSET:
+			if (size == OP_SIZE_2) {
+				if (imm & 1)
+					break;
+				if (imm < -0x100 || imm >= 0x100)
+					break;
+			}
+			/*-fallthrough*/
 		case IMM_PURPOSE_LDR_OFFSET:
 		case IMM_PURPOSE_LDR_SX_OFFSET:
 		case IMM_PURPOSE_STR_OFFSET:
-		case IMM_PURPOSE_VLDR_VSTR_OFFSET:
 		case IMM_PURPOSE_MVI_CLI_OFFSET:
 			if (likely(imm >= -0x800) && likely(imm < 0x800)) {
 				return true;
@@ -290,6 +300,24 @@ static bool attr_w gen_address(struct codegen_context *ctx, unsigned base, int64
 			break;
 		default:
 			internal(file_line, "gen_address: invalid purpose %u (imm %"PRIxMAX", size %u)", purpose, (uintmax_t)imm, size);
+	}
+	if (purpose == IMM_PURPOSE_VLDR_VSTR_OFFSET && size == OP_SIZE_2) {
+		if (is_direct_const(imm, IMM_PURPOSE_ADD, OP_SIZE_ADDRESS)) {
+			gen_insn(INSN_ALU, OP_SIZE_ADDRESS, ALU_ADD, 0);
+			gen_one(R_OFFSET_IMM);
+			gen_one(base);
+			gen_one(ARG_IMM);
+			gen_eight(imm);
+		} else {
+			g(gen_load_constant(ctx, R_OFFSET_IMM, imm));
+			gen_insn(INSN_ALU, OP_SIZE_ADDRESS, ALU_ADD, 0);
+			gen_one(R_OFFSET_IMM);
+			gen_one(R_OFFSET_IMM);
+			gen_one(base);
+		}
+		ctx->base_reg = R_OFFSET_IMM;
+		ctx->offset_imm = 0;
+		return true;
 	}
 	g(gen_load_constant(ctx, R_OFFSET_IMM, imm));
 	ctx->offset_reg = true;

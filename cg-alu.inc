@@ -4374,7 +4374,7 @@ do_from_int:
 #endif
 		SET_FP_PRECISION(1);
 		target = gen_frame_target(ctx, slot_r, NO_FRAME_T, NO_FRAME_T, fr_scratch_1);
-#if defined(ARCH_ARM32) || defined(ARCH_POWER)
+#if defined(ARCH_ARM32) || defined(ARCH_LOONGARCH64) || defined(ARCH_POWER)
 		g(gen_frame_get(ctx, OP_SIZE_INT, zero_x, slot_1, fr_scratch_1, &reg1));
 
 		gen_insn(OP_SIZE_INT == OP_SIZE_4 ? INSN_FP_FROM_INT32 : INSN_FP_FROM_INT64, OP_SIZE_4, 0, 0);
