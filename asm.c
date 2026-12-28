@@ -365,9 +365,9 @@ static bool trap_insn(const char *hex)
 		return false;
 	}
 	str_init(&c, &cs);
-	str_add_hex(&c, &cs, "0545");
+	str_add_hex(&c, &cs, "13051000");
 	str_add_hex(&c, &cs, hex);
-	str_add_hex(&c, &cs, "8280");
+	str_add_hex(&c, &cs, "67800000");
 	fn = os_code_map(cast_ptr(uint8_t *, c), cs, NULL);
 	ret = fn();
 	os_code_unmap(fn, cs);
