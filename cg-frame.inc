@@ -216,7 +216,7 @@ static int get_known_constant(struct codegen_context attr_unused *ctx, unsigned 
 	res |= (val >> 56) & 0x80;
 	return res;
 #endif
-#if defined(ARCH_LOONGARCH64) || defined(ARCH_POWER) || defined(ARCH_RISCV64) || defined(ARCH_S390)
+#if defined(ARCH_LOONGARCH64) || defined(ARCH_POWER) || defined(ARCH_S390)
 	static const uint8_t z[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 	uint8_t *ptr = cast_ptr(uint8_t *, ctx->fn) + c;
 #if defined(ARCH_POWER)
@@ -227,6 +227,72 @@ static int get_known_constant(struct codegen_context attr_unused *ctx, unsigned 
 		if (!memcmp(ptr, z, 1U << size))
 			return 0;
 	}
+#endif
+#if defined(ARCH_RISCV64)
+static const long double constants[31] = {
+	-1.0L,
+	0.0L,
+	1.0L / 65536,
+	1.0L / 32768,
+	1.0L / 256,
+	1.0L / 128,
+	0.0625L,
+	0.125L,
+	0.25L,
+	0.3125L,
+	0.375L,
+	0.4375L,
+	0.5L,
+	0.625L,
+	0.75L,
+	0.875L,
+	1.0L,
+	1.25L,
+	1.5L,
+	1.75L,
+	2.0L,
+	2.5L,
+	3.0L,
+	4.0L,
+	8.0L,
+	16.0L,
+	128.0L,
+	256.0L,
+	32768.0L,
+	65536.0L,
+	HUGE_VALL,
+};
+	static const uint8_t z[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+	uint8_t *ptr = cast_ptr(uint8_t *, ctx->fn) + c;
+	long double val;
+	if (size == OP_SIZE_2) {
+		uint16_t x;
+		memcpy(&x, ptr, 2);
+		val = half_to_float(x);
+	} else if (size == OP_SIZE_4) {
+		float f;
+		memcpy(&f, ptr, 4);
+		val = f;
+	} else if (size == OP_SIZE_8) {
+		double f;
+		memcpy(&f, ptr, 8);
+		val = f;
+	} else if (size == OP_SIZE_16) {
+		long double f;
+		memcpy(&f, ptr, 16);
+		val = f;
+	} else {
+		return -1;
+	}
+	if (cpu_test_feature(CPU_FEATURE_zfa)) {
+		unsigned i;
+		for (i = 0; i < n_array_elements(constants); i++) {
+			if (likely(constants[i] != 0) && constants[i] == val)
+				return i;
+		}
+	}
+	if (!memcmp(ptr, z, 1U << size))
+		return 32;
 #endif
 #if defined(ARCH_SH4)
 static const uint32_t x87_builtin_consts_real32[] = {

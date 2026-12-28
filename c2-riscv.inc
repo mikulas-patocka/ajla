@@ -137,6 +137,7 @@
 #define  RISCV_F_HALF			0x04000000U
 #define  RISCV_F_QUAD			0x06000000U
 #define RISCV_FMV_F_X		0xf0000053U
+#define RISCV_FLI		0xf0100053U
 #define RISCV_BEQ		0x00000063U
 #define RISCV_BNE		0x00001063U
 #define RISCV_BLT		0x00004063U
@@ -615,17 +616,25 @@ static bool attr_w cgen_btx(struct codegen_context *ctx, unsigned alu)
 	return true;
 }
 
-static bool attr_w cgen_fp_ldc(struct codegen_context *ctx, unsigned op_size)
+static bool attr_w cgen_fp_ldc(struct codegen_context *ctx, unsigned op_size, unsigned aux)
 {
 	uint32_t mc;
 	uint8_t *arg1 = ctx->code_position;
 	ctx->code_position = arg1 + arg_size(*arg1);
-	mc = RISCV_FCVT_FROM_W;
-	mc |= RISCV_F_RNE;
-	mc |= riscv_fp_op_size(op_size);
-	mc |= (uint32_t)(arg1[0] & 0x1f) << 7;
-	mc |= (uint32_t)R_ZERO << 15;
-	cgen_rv(mc);
+	if (aux < 0x20) {
+		mc = RISCV_FLI;
+		mc |= riscv_fp_op_size(op_size);
+		mc |= (uint32_t)(arg1[0] & 0x1f) << 7;
+		mc |= (uint32_t)aux << 15;
+		cgen_rv(mc);
+	} else {
+		mc = RISCV_FCVT_FROM_W;
+		mc |= RISCV_F_RNE;
+		mc |= riscv_fp_op_size(op_size);
+		mc |= (uint32_t)(arg1[0] & 0x1f) << 7;
+		mc |= (uint32_t)R_ZERO << 15;
+		cgen_rv(mc);
+	}
 	return true;
 }
 
@@ -1068,9 +1077,7 @@ static bool attr_w cgen_insn(struct codegen_context *ctx, uint32_t insn)
 			g(cgen_btx(ctx, insn_aux(insn)));
 			return true;
 		case INSN_FP_LDC:
-			if (unlikely(insn_aux(insn) != 0))
-				goto invalid_insn;
-			g(cgen_fp_ldc(ctx, insn_op_size(insn)));
+			g(cgen_fp_ldc(ctx, insn_op_size(insn), insn_aux(insn)));
 			return true;
 		case INSN_FP_CMP_DEST_REG:
 			g(cgen_fp_cmp_dest_reg(ctx, insn_op_size(insn), insn_aux(insn)));

@@ -46,6 +46,11 @@
 #define dynamic_test		(riscv_hwp[0].key >= 0 ? riscv_hwp[0].value & (1ULL << 27) : trap_insn("53700004"))
 #include "asm-1.inc"
 
+#define feature_name		zfa
+#define static_test_zfa		(__riscv_zfa)
+#define dynamic_test		(riscv_hwp[0].key >= 0 ? riscv_hwp[0].value & (1ULL << 32) : trap_insn("530010f0"))
+#include "asm-1.inc"
+
 #define feature_name		zicond
 #define static_test_zicond	(__riscv_zicond)
 #define dynamic_test		(riscv_hwp[0].key >= 0 ? riscv_hwp[0].value & (1ULL << 35) : trap_insn("3350000e"))
