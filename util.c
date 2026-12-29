@@ -205,6 +205,13 @@ uint16_t float_to_half(float attr_unused x)
 	}
 #endif
 
+#if defined(ARCH_LOONGARCH64) && defined(HAVE_GCC_ASSEMBLER)
+	if (likely(cpu_test_feature(CPU_FEATURE_lsx))) {
+		__asm__ ("fmov.s $f23, %1; .word 0x71465ef7; movfr2gr.s %0, $f23" : "=r"(res) : "f"(x) : "f23");
+		return res;
+	}
+#endif
+
 	res = (uint16_t)!!signbit(x) << 15;
 #ifdef HAVE_FABSF
 	a = fabsf(x);
