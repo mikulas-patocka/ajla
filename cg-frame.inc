@@ -110,7 +110,11 @@ static bool attr_w gen_pool_address(struct codegen_context *ctx, unsigned attr_u
 	}
 #endif
 #if defined(R_PCN)
-	if (ctx->pc_relative_addressing) {
+	if (ctx->pc_relative_addressing
+#if defined(ARCH_POWER)
+	    && size != OP_SIZE_2
+#endif
+	    ) {
 		*reg = R_PCN;
 		*offset = (uint64_t)idx - (uint64_t)function_real_pool_offset(ctx->fn);
 		return true;

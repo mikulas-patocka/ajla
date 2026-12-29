@@ -333,8 +333,7 @@ static const uint8_t regs_volatile[] = {
 	R_9,
 #endif
 	R_12,
-	R_OFFSET_IMM };
-#define n_regs_volatile	(n_array_elements(regs_volatile) - !cpu_test_feature(CPU_FEATURE_v31))
+};
 static const uint8_t fp_saved[] = { R_F14, R_F15, R_F16, R_F17, R_F18, R_F19, R_F20, R_F21, R_F22, R_F23, R_F24, R_F25, R_F26, R_F27, R_F28, R_F29, R_F30, R_F31 };
 #define n_fp_saved(real_type) (optimize_int ? 0 : n_array_elements(fp_saved))
 static const uint8_t fp_volatile[] = { R_F3, R_F4, R_F5, R_F6, R_F7, R_F8, R_F9, R_F10, R_F11, R_F12, R_F13 };
@@ -453,6 +452,8 @@ static bool attr_w gen_address(struct codegen_context *ctx, unsigned base, int64
 	ctx->base_reg = base;
 	ctx->offset_imm = imm;
 	ctx->offset_reg = false;
+	if (purpose == IMM_PURPOSE_VLDR_VSTR_OFFSET && size == OP_SIZE_2 && imm)
+		goto fail;
 	if (cpu_test_feature(CPU_FEATURE_v31)) {
 		if (likely(imm >= -0x200000000LL) && likely(imm < 0x200000000LL))
 			return true;
@@ -461,8 +462,6 @@ static bool attr_w gen_address(struct codegen_context *ctx, unsigned base, int64
 	switch (purpose) {
 		case IMM_PURPOSE_VLDR_VSTR_OFFSET:
 			if (size >= OP_SIZE_16 && imm & 15)
-				break;
-			if (size == OP_SIZE_2 && imm)
 				break;
 			/*-fallthrough*/
 		case IMM_PURPOSE_LDR_SX_OFFSET:
@@ -487,6 +486,7 @@ static bool attr_w gen_address(struct codegen_context *ctx, unsigned base, int64
 		default:
 			internal(file_line, "gen_address: invalid purpose %u (imm %"PRIxMAX", size %u)", purpose, (uintmax_t)imm, size);
 	}
+fail:
 	g(gen_load_constant(ctx, R_OFFSET_IMM, imm));
 	ctx->offset_reg = true;
 	return true;
