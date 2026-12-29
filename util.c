@@ -127,6 +127,13 @@ float half_to_float(uint16_t attr_unused x)
 	}
 #endif
 
+#if defined(ARCH_POWER) && defined(HAVE_GCC_ASSEMBLER)
+	if (likely(cpu_test_feature(CPU_FEATURE_v30))) {
+		__asm__ volatile ("mr 12, %1; .long 0x7da0665a, 0xf1b06d6c; fmr %0, 13" : "=f"(res) : "r"(&x) : "r12", "fr13", "memory");
+		return res;
+	}
+#endif
+
 	pos = x & 0x7fff;
 	if (likely((uint16_t)(pos - 0x400) < 0x7800)) {
 #if defined(HAVE_UNION_FLOAT_UINT32_T) && !defined(UNUSUAL)
