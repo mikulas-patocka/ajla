@@ -191,6 +191,13 @@ uint16_t float_to_half(float attr_unused x)
 	}
 #endif
 
+#if defined(ARCH_RISCV64) && defined(HAVE_GCC_ASSEMBLER)
+	if (likely(cpu_test_feature(CPU_FEATURE_zfhmin))) {
+		__asm__ ("fmv.s ft11, %1; .word 0x440fffd3, 0xe40f8fd3; mv %0, t6" : "=r"(res) : "f"(x) : "t6", "ft11");
+		return res;
+	}
+#endif
+
 	res = (uint16_t)!!signbit(x) << 15;
 #ifdef HAVE_FABSF
 	a = fabsf(x);
