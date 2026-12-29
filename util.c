@@ -120,6 +120,13 @@ float half_to_float(uint16_t attr_unused x)
 	}
 #endif
 
+#if defined(ARCH_LOONGARCH64) && defined(HAVE_GCC_ASSEMBLER)
+	if (likely(cpu_test_feature(CPU_FEATURE_lsx))) {
+		__asm__ ("movgr2fr.w $f23, %1; .word 0x729deaf7; fmov.s %0, $f23" : "=f"(res) : "r"(x) : "f23");
+		return res;
+	}
+#endif
+
 	pos = x & 0x7fff;
 	if (likely((uint16_t)(pos - 0x400) < 0x7800)) {
 #if defined(HAVE_UNION_FLOAT_UINT32_T) && !defined(UNUSUAL)
