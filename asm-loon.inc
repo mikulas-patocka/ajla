@@ -22,6 +22,6 @@
 #include "asm-1.inc"
 
 #define feature_name		lsx
-#define static_test_lsx		0
+#define static_test_lsx		__loongarch_simd
 #define dynamic_test		((cpucfg_2 >> 6) & 1)
 #include "asm-1.inc"
