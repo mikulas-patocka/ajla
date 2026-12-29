@@ -219,6 +219,13 @@ uint16_t float_to_half(float attr_unused x)
 	}
 #endif
 
+#if defined(ARCH_POWER) && defined(HAVE_GCC_ASSEMBLER)
+	if (likely(cpu_test_feature(CPU_FEATURE_v30))) {
+		__asm__ volatile ("fmr 13, %1; mr 12, %0; .long 0xf1b16d6c, 0x7da0675a" : : "r"(&res), "f"(x) : "r12", "fr13", "memory");
+		return res;
+	}
+#endif
+
 	res = (uint16_t)!!signbit(x) << 15;
 #ifdef HAVE_FABSF
 	a = fabsf(x);
