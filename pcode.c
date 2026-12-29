@@ -1565,8 +1565,11 @@ do {									\
 				goto process_int;
 #define re(n, rtype, ntype, pack, unpack)				\
 			case TYPE_TAG_real + n:	{			\
-				if (unlikely(!cat(pcode_generate_,rtype)(unpack(*cast_ptr(rtype *, da_flat(d))), &blob, &blob_len, err)))\
+				if (unlikely(!cat(pcode_generate_,rtype)(unpack(*cast_ptr(rtype *, da_flat(d))), &blob, &blob_len, err))) {\
+					if (blob)			\
+						mem_free(blob);		\
 					return false;			\
+				}					\
 				goto process_real;			\
 			}
 			for_all_fixed(fx);
