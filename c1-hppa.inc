@@ -264,6 +264,7 @@ static const uint8_t regs_volatile[] = { R_RET1,
 	R_21,
 	R_20,
 #endif
+	R_OFFSET_IMM,
 };
 static const uint8_t fp_saved[] = { R_F12, R_F12R, R_F13, R_F13R, R_F14, R_F14R, R_F15, R_F15R, R_F16, R_F16R, R_F17, R_F17R, R_F18, R_F18R, R_F19, R_F19R, R_F20, R_F20R, R_F21, R_F21R };
 #define n_fp_saved(real_type) (optimize_int ? 0 : n_array_elements(fp_saved))
@@ -375,6 +376,11 @@ static bool attr_w gen_address(struct codegen_context *ctx, unsigned base, int64
 			break;
 		default:
 			internal(file_line, "gen_address: invalid purpose %u (imm %"PRIxMAX", size %u)", purpose, (uintmax_t)imm, size);
+	}
+
+	if (unlikely(ctx->r_offset_imm_allocated)) {
+		ctx->r_offset_imm_retry = true;
+		return false;
 	}
 
 	if (is_direct_const(imm, IMM_PURPOSE_ADD, OP_SIZE_ADDRESS)) {
