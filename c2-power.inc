@@ -283,7 +283,7 @@ do {									\
 	if ((ctx->mcode_size & 63) == 60)				\
 		cgen_four(POWER_NOP);					\
 	bias = (ra) == R_PCN ? -ctx->mcode_size : 0;			\
-	if ((ra) == R_PCN && !((int64_t)(imm + bias) >= -0x200000000LL && (int64_t)(imm + bias) < 0x200000000LL)) {\
+	if ((ra) == R_PCN && !((int64_t)((imm) + bias) >= -0x200000000LL && (int64_t)((imm) + bias) < 0x200000000LL)) {\
 		ctx->pc_relative_addressing_failed = true;		\
 		return false;						\
 	}								\
