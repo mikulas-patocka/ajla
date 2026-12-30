@@ -287,7 +287,8 @@ static bool attr_w setup_register_maps(struct codegen_context *ctx)
 	reg_map_set(&scratch_regs, R_RET1);
 #endif
 #ifdef R_OFFSET_IMM
-	reg_map_set(&scratch_regs, R_OFFSET_IMM);
+	if (!ctx->r_offset_imm_allocated)
+		reg_map_set(&scratch_regs, R_OFFSET_IMM);
 #endif
 #ifdef R_CONST_IMM
 	reg_map_set(&scratch_regs, R_CONST_IMM);
@@ -799,7 +800,8 @@ static void identify_insn(struct codegen_context *ctx, uint8_t *ptr, struct insn
 				reg_map_set(&d->wr, R_LR);
 #endif
 #ifdef R_OFFSET_IMM
-				reg_map_set(&d->wr, R_OFFSET_IMM);
+				if (!ctx->r_offset_imm_allocated)
+					reg_map_set(&d->wr, R_OFFSET_IMM);
 #endif
 #ifdef R_CONST_HELPER
 				reg_map_set(&d->wr, R_CONST_HELPER);

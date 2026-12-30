@@ -775,10 +775,11 @@ static void init_allocation_state(struct allocation_state *st)
 	memset(st, 0, sizeof(struct allocation_state));
 }
 
-static int allocate_register(struct allocation_state *st, const struct type *t, bool attr_unused quickret)
+static int allocate_register(struct codegen_context *ctx, struct allocation_state *st, const struct type *t, bool attr_unused quickret)
 {
 	if (!ARCH_HAS_BWX && (t->size && t->size < 1U << OP_SIZE_4))
 		return -1;
+again:
 	if (TYPE_TAG_IS_FIXED(t->tag) || TYPE_TAG_IS_INT(t->tag) || t->tag == TYPE_TAG_bool || t->tag == TYPE_TAG_flat_opt || t->tag == TYPE_TAG_unknown || t->tag == TYPE_TAG_record) {
 		if (TYPE_TAG_IS_BUILTIN(t->tag)) {
 			if (!is_power_of_2(t->size) || t->size > 1U << OP_SIZE_NATIVE)
@@ -804,7 +805,15 @@ static int allocate_register(struct allocation_state *st, const struct type *t, 
 		) {
 			return regs_saved[st->index_saved++];
 		} else if (st->index_volatile < n_regs_volatile + zero) {
-			return regs_volatile[st->index_volatile++];
+			int reg = regs_volatile[st->index_volatile++];
+#ifdef R_OFFSET_IMM
+			if (reg == R_OFFSET_IMM) {
+				if (unlikely(quickret) || !ctx->r_offset_imm_available)
+					goto again;
+				ctx->r_offset_imm_allocated = true;
+			}
+#endif
+			return reg;
 		} else {
 			return -1;
 		}
@@ -859,7 +868,7 @@ static bool test_quick_return(struct codegen_context *ctx, frame_t *ret_vars, ar
 		frame_t v = ret_vars[i];
 		const struct type *t = get_type_of_local(ctx, v);
 		int reg;
-		reg = allocate_register(&st, t, true);
+		reg = allocate_register(ctx, &st, t, true);
 		if (reg < 0)
 			return false;
 		regs[i] = reg;

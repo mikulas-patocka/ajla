@@ -211,7 +211,7 @@ static const uint8_t regs_saved[] = {
 	R_9,
 	};
 #define n_regs_saved (cpu_test_feature(CPU_FEATURE_extended_imm) ? n_array_elements(regs_saved) : n_array_elements(regs_saved) - 1)
-static const uint8_t regs_volatile[] = { R_4 };
+static const uint8_t regs_volatile[] = { R_4, R_OFFSET_IMM };
 
 #ifdef ARCH_S390_64
 static const uint8_t fp_saved[] = { FR_8, FR_10, FR_12, FR_14, FR_9, FR_11, FR_13, FR_15 };
@@ -303,6 +303,10 @@ static bool attr_w gen_address(struct codegen_context *ctx, unsigned base, int64
 		return true;
 
 load_cnst:
+	if (unlikely(ctx->r_offset_imm_allocated)) {
+		ctx->r_offset_imm_retry = true;
+		return false;
+	}
 	if (cpu_test_feature(CPU_FEATURE_misc_45) && imm >= -0x8000 && imm < 0x8000) {
 #if 0
 		gen_insn(INSN_LEA3, OP_SIZE_ADDRESS, 0, 0);

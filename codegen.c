@@ -617,6 +617,10 @@ struct codegen_context {
 	bool pc_relative_addressing;
 	bool pc_relative_addressing_failed;
 
+	bool r_offset_imm_available;
+	bool r_offset_imm_allocated;
+	bool r_offset_imm_retry;
+
 	arg_t n_ret;
 	frame_t ret_vars[MAX_QUICKRET_VALUES];
 	uint8_t regs[MAX_QUICKRET_VALUES];
@@ -638,6 +642,11 @@ static void init_1_ctx(struct codegen_context *ctx, struct data *fn, bool pcrel)
 {
 	ctx->fn = fn;
 	ctx->pc_relative_addressing = pcrel;
+#if defined(ARCH_S390)
+	ctx->r_offset_imm_available = true;
+#else
+	ctx->r_offset_imm_available = false;
+#endif
 }
 
 static void init_ctx(struct codegen_context *ctx)
@@ -679,6 +688,8 @@ static void init_ctx(struct codegen_context *ctx)
 	ctx->new_insns = NULL;
 	ctx->live_frame = NULL;
 	ctx->pc_relative_addressing_failed = false;
+	ctx->r_offset_imm_allocated = false;
+	ctx->r_offset_imm_retry = false;
 	ctx->quickret_regs_valid = false;
 	ctx->flips_fpscr = false;
 }
@@ -1401,7 +1412,7 @@ static bool attr_w gen_registers(struct codegen_context *ctx)
 		if (!da(ctx->fn,function)->local_variables_flags[v].must_be_flat &&
 		    !da(ctx->fn,function)->local_variables_flags[v].must_be_data)
 			continue;
-		reg = allocate_register(&st, t, false);
+		reg = allocate_register(ctx, &st, t, false);
 		if (reg >= 0) {
 			if (!reg_is_x87(reg) && !reg_is_saved(reg)) {
 				if (reg_is_fp(reg)) {
@@ -3035,6 +3046,10 @@ have_codegen:
 fail:
 	/*debug("FAILED: %s", da(ctx->fn,function)->function_name);*/
 	done_ctx(ctx);
+	if (ctx->r_offset_imm_retry) {
+		ctx->r_offset_imm_available = false;
+		goto retry;
+	}
 	if (ctx->pc_relative_addressing_failed) {
 		ctx->pc_relative_addressing = false;
 		goto retry;
