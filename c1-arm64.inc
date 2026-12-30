@@ -192,7 +192,7 @@ static const uint8_t regs_volatile[] = { R_3, R_4, R_5, R_6, R_7, R_8,
 	R_9,
 	R_10,
 #endif
-	R_11, R_12, R_13, R_14, R_15 };
+	R_11, R_12, R_13, R_14, R_15, R_OFFSET_IMM };
 static const uint8_t fp_saved[] = { FR_8, FR_9, FR_10, FR_11, FR_12, FR_13, FR_14, FR_15 };
 #if HAVE_PRESERVE_NONE
 #define n_fp_saved(real_type)	n_array_elements(fp_saved)
@@ -336,7 +336,7 @@ static bool is_address_direct(int64_t imm, unsigned purpose, unsigned size)
 				return true;
 			break;
 		default:
-			internal(file_line, "gen_address: invalid purpose %d", purpose);
+			internal(file_line, "is_address_direct: invalid purpose %d", purpose);
 	}
 	return false;
 }
@@ -348,6 +348,10 @@ static bool attr_w gen_address(struct codegen_context *ctx, unsigned base, int64
 	ctx->offset_reg = false;
 	if (base == R_PCN || is_address_direct(imm, purpose, size))
 		return true;
+	if (unlikely(ctx->r_offset_imm_allocated)) {
+		ctx->r_offset_imm_retry = true;
+		return false;
+	}
 	if (purpose == IMM_PURPOSE_LDP_STP_OFFSET) {
 		g(gen_imm(ctx, imm, alu_purpose(ALU_ADD), i_size(OP_SIZE_ADDRESS)));
 		gen_insn(INSN_ALU, OP_SIZE_ADDRESS, ALU_ADD, 0);
