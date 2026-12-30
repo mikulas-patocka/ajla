@@ -775,10 +775,11 @@ static void init_allocation_state(struct allocation_state *st)
 	memset(st, 0, sizeof(struct allocation_state));
 }
 
-static int allocate_register(struct codegen_context *ctx, struct allocation_state *st, const struct type *t, bool attr_unused quickret)
+static int allocate_register(struct codegen_context attr_unused *ctx, struct allocation_state *st, const struct type *t, bool attr_unused quickret)
 {
 	if (!ARCH_HAS_BWX && (t->size && t->size < 1U << OP_SIZE_4))
 		return -1;
+	goto again;
 again:
 	if (TYPE_TAG_IS_FIXED(t->tag) || TYPE_TAG_IS_INT(t->tag) || t->tag == TYPE_TAG_bool || t->tag == TYPE_TAG_flat_opt || t->tag == TYPE_TAG_unknown || t->tag == TYPE_TAG_record) {
 		if (TYPE_TAG_IS_BUILTIN(t->tag)) {
