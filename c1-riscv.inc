@@ -184,7 +184,7 @@ static const uint8_t regs_volatile[] = { R_A3, R_A4,
 	R_A5,
 	R_A6,
 #endif
-	R_A7, R_T3, R_T4, R_T5, R_T6 };
+	R_A7, R_T3, R_T4, R_T5, R_T6, R_OFFSET_IMM };
 static const uint8_t fp_saved[] = { R_FS0, R_FS1, R_FS2, R_FS3, R_FS4, R_FS5, R_FS6, R_FS7, R_FS8, R_FS9, R_FS10, R_FS11 };
 #define n_fp_saved(real_type) (optimize_int ? 0 : n_array_elements(fp_saved))
 static const uint8_t fp_volatile[] = { R_FT3, R_FT4, R_FT5, R_FT6, R_FT7, R_FA0, R_FA1, R_FA2, R_FA3, R_FA4, R_FA5, R_FA6, R_FA7, R_FT8, R_FT9, R_FT10, R_FT11 };
@@ -292,6 +292,10 @@ static bool attr_w gen_address(struct codegen_context *ctx, unsigned base, int64
 			break;
 		default:
 			internal(file_line, "gen_address: invalid purpose %u (imm %"PRIxMAX", size %u)", purpose, (uintmax_t)imm, size);
+	}
+	if (unlikely(ctx->r_offset_imm_allocated)) {
+		ctx->r_offset_imm_retry = true;
+		return false;
 	}
 	g(gen_load_constant(ctx, R_OFFSET_IMM, imm));
 	gen_insn(INSN_ALU, OP_SIZE_ADDRESS, ALU_ADD, 0);
