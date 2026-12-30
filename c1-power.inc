@@ -579,7 +579,7 @@ static bool attr_w gen_entry(struct codegen_context *ctx)
 
 	if (ARCH_HAS_BITWISE_BOOL) {
 		gen_insn(INSN_MOV, OP_SIZE_ADDRESS, 0, 0);
-		gen_one(R_10);
+		gen_one(R_12);
 		gen_one(R_CR);
 	}
 
@@ -625,7 +625,7 @@ static bool attr_w gen_entry(struct codegen_context *ctx)
 		gen_one(ARG_ADDRESS_1);
 		gen_one(R_SP);
 		gen_eight(CR_OFFSET);
-		gen_one(R_10);
+		gen_one(R_12);
 	}
 
 	gen_insn(INSN_MOV, OP_SIZE_NATIVE, 0, 0);
@@ -717,7 +717,7 @@ static bool attr_w gen_escape(struct codegen_context *ctx)
 
 	if (ARCH_HAS_BITWISE_BOOL) {
 		gen_insn(INSN_MOV, OP_SIZE_ADDRESS, 0, 0);
-		gen_one(R_10);
+		gen_one(R_12);
 		gen_one(ARG_ADDRESS_1);
 		gen_one(R_SP);
 		gen_eight(CR_OFFSET);
@@ -761,7 +761,7 @@ static bool attr_w gen_escape(struct codegen_context *ctx)
 	if (ARCH_HAS_BITWISE_BOOL) {
 		gen_insn(INSN_MOV, OP_SIZE_ADDRESS, 0, 0);
 		gen_one(R_CR);
-		gen_one(R_10);
+		gen_one(R_12);
 	}
 
 	gen_insn(INSN_ALU, OP_SIZE_NATIVE, 0, 0);
