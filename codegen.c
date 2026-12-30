@@ -1401,7 +1401,7 @@ static bool attr_w gen_registers(struct codegen_context *ctx)
 		if (!da(ctx->fn,function)->local_variables_flags[v].must_be_flat &&
 		    !da(ctx->fn,function)->local_variables_flags[v].must_be_data)
 			continue;
-		reg = allocate_register(&st, t);
+		reg = allocate_register(&st, t, false);
 		if (reg >= 0) {
 			if (!reg_is_x87(reg) && !reg_is_saved(reg)) {
 				if (reg_is_fp(reg)) {

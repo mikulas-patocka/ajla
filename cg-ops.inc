@@ -754,12 +754,20 @@ static bool attr_w gen_load_fn_or_curry(struct codegen_context *ctx, frame_t fn_
 struct allocation_state {
 	uchar_efficient_t index_saved;
 	uchar_efficient_t index_volatile;
+#if defined(ARCH_M68K)
 	uchar_efficient_t index_address;
+#endif
+#if ARCH_HAS_BITWISE_BOOL
 	uchar_efficient_t index_bool;
+#endif
 	uchar_efficient_t index_fp_saved;
 	uchar_efficient_t index_fp_volatile;
+#if defined(ARCH_POWER)
 	uchar_efficient_t index_vector_volatile;
+#endif
+#ifdef SUPPORTED_FP_X87
 	uchar_efficient_t index_fp_x87;
+#endif
 };
 
 static void init_allocation_state(struct allocation_state *st)
@@ -767,7 +775,7 @@ static void init_allocation_state(struct allocation_state *st)
 	memset(st, 0, sizeof(struct allocation_state));
 }
 
-static int allocate_register(struct allocation_state *st, const struct type *t)
+static int allocate_register(struct allocation_state *st, const struct type *t, bool attr_unused quickret)
 {
 	if (!ARCH_HAS_BWX && (t->size && t->size < 1U << OP_SIZE_4))
 		return -1;
@@ -805,7 +813,7 @@ static int allocate_register(struct allocation_state *st, const struct type *t)
 		unsigned n_fp_registers, idx;
 		if (!((SUPPORTED_FP >> real_type) & 1)) {
 #ifdef SUPPORTED_FP_X87
-			if ((SUPPORTED_FP_X87 >> real_type) & 1) {
+			if (!quickret && (SUPPORTED_FP_X87 >> real_type) & 1) {
 				if (st->index_fp_x87 < n_array_elements(fp_x87)) {
 					return fp_x87[st->index_fp_x87++];
 				}
@@ -851,15 +859,13 @@ static bool test_quick_return(struct codegen_context *ctx, frame_t *ret_vars, ar
 		frame_t v = ret_vars[i];
 		const struct type *t = get_type_of_local(ctx, v);
 		int reg;
-		reg = allocate_register(&st, t);
+		reg = allocate_register(&st, t, true);
 		if (reg < 0)
 			return false;
 		regs[i] = reg;
 		if (sizes)
 			sizes[i] = t->size;
 	}
-	if (unlikely(st.index_fp_x87 != 0))
-		return false;
 	return true;
 }
 
