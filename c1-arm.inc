@@ -211,7 +211,7 @@ static const uint8_t regs_saved[] = {
 	R_8,
 #endif
 	R_9 };
-static const uint8_t regs_volatile[] = { R_3 };
+static const uint8_t regs_volatile[] = { R_3, R_OFFSET_IMM };
 static const uint8_t fp_saved[] = { FSR_16, FSR_17, FSR_18, FSR_19, FSR_20, FSR_21, FSR_22, FSR_23, FSR_24, FSR_25, FSR_26, FSR_27, FSR_28, FSR_29, FSR_30, FSR_31 };
 #define n_fp_saved(real_type) (optimize_int ? 0 : n_array_elements(fp_saved))
 static const uint8_t fp_volatile[] = { FSR_6, FSR_7, FSR_8, FSR_9, FSR_10, FSR_11, FSR_12, FSR_13, FSR_14, FSR_15, FDR_1, FDR_1, FDR_3, FDR_3, FDR_5, FDR_5, FDR_7, FDR_7, FDR_9, FDR_9, FDR_11, FDR_11, FDR_13, FDR_13, FDR_15, FDR_15, FDR_17, FDR_17, FDR_19, FDR_19, FDR_21, FDR_21, FDR_23, FDR_23, FDR_25, FDR_25, FDR_27, FDR_27, FDR_29, FDR_29, FDR_31, FDR_31 };
@@ -361,6 +361,10 @@ static bool attr_w gen_address(struct codegen_context *ctx, unsigned base, int64
 			default:
 				internal(file_line, "gen_address: invalid purpose %d", purpose);
 		}
+	}
+	if (unlikely(ctx->r_offset_imm_allocated)) {
+		ctx->r_offset_imm_retry = true;
+		return false;
 	}
 	if (purpose == IMM_PURPOSE_VLDR_VSTR_OFFSET ||
 	   (purpose == IMM_PURPOSE_LDP_STP_OFFSET && ARM_T2)) {
