@@ -145,9 +145,9 @@
 #define R_SCRATCH_2	R_A1
 #define R_SCRATCH_3	R_A2
 #define R_SCRATCH_4	R_SAVED_2
-#define R_SCRATCH_NA_1	R_T0
-#define R_SCRATCH_NA_2	R_T1
-#define R_SCRATCH_NA_3	R_LR
+#define R_SCRATCH_NA_1	R_LR
+#define R_SCRATCH_NA_2	R_T0
+#define R_SCRATCH_NA_3	R_T1
 
 #define R_SAVED_1	R_S3
 #define R_SAVED_2	R_S4
@@ -184,7 +184,13 @@ static const uint8_t regs_saved[] = {
 	R_S2,
 #endif
 	R_S5, R_FP };
-static const uint8_t regs_volatile[] = { R_T4, R_T5, R_T6, R_T7, R_A3, R_A4, R_A5, R_T8, R_T9, R_T10, R_T11, R_T12, R_AT, R_GP, R_OFFSET_IMM };
+static const uint8_t regs_volatile[] = { R_T4, R_T5, R_T6, R_T7, R_A3, R_A4, R_A5, R_T8, R_T9, R_T10, R_T11, R_T12, R_AT, R_GP, R_OFFSET_IMM, R_SCRATCH_NA_2, R_SCRATCH_NA_3 };
+#ifdef HAVE_BITWISE_FRAME
+#define n_regs_volatile (n_array_elements(regs_volatile) - 2)
+#else
+#define n_regs_volatile (n_array_elements(regs_volatile) - 2 * !ARCH_HAS_BWX)
+#endif
+
 static const uint8_t fp_saved[] = { R_F2, R_F3, R_F4, R_F5, R_F6, R_F7, R_F8, R_F9 };
 #define n_fp_saved(real_type) (optimize_int ? 0 : n_array_elements(fp_saved))
 static const uint8_t fp_volatile[] = { R_F11, R_F12, R_F13, R_F14, R_F15, R_F16, R_F17, R_F18, R_F19, R_F20, R_F21, R_F22, R_F23, R_F24, R_F25, R_F26, R_F27, R_F28, R_F29, R_F30 };
