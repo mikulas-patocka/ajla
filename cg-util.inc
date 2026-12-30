@@ -437,7 +437,7 @@ default_extend:
 static bool attr_w attr_unused gen_load_two(struct codegen_context *ctx, unsigned dest, unsigned src, int64_t offset, bool no_ext)
 {
 	if (!ARCH_HAS_BWX) {
-#if defined(R_OFFSET_IMM)
+#if defined(ARCH_ALPHA)
 		if (!(offset & 7)) {
 			g(gen_address(ctx, src, offset, IMM_PURPOSE_LDR_OFFSET, OP_SIZE_8));
 			gen_insn(INSN_MOV_U, OP_SIZE_NATIVE, 0, MOV_WRITES_FLAGS(dest, ARG_ADDRESS_1));
@@ -448,17 +448,17 @@ static bool attr_w attr_unused gen_load_two(struct codegen_context *ctx, unsigne
 		} else {
 			g(gen_imm(ctx, offset, IMM_PURPOSE_ADD, i_size(OP_SIZE_ADDRESS)));
 			gen_insn(INSN_ALU, i_size(OP_SIZE_ADDRESS), ALU_ADD, ALU_WRITES_FLAGS(i_size(OP_SIZE_ADDRESS), ALU_ADD, false, is_imm(), ctx->const_imm));
-			gen_one(R_OFFSET_IMM);
+			gen_one(R_SCRATCH_NA_1);
 			gen_one(src);
 			gen_imm_offset();
 
 			gen_insn(INSN_MOV_U, OP_SIZE_NATIVE, 0, MOV_WRITES_FLAGS(dest, ARG_ADDRESS_1));
 			gen_one(dest);
 			gen_one(ARG_ADDRESS_1);
-			gen_one(R_OFFSET_IMM);
+			gen_one(R_SCRATCH_NA_1);
 			gen_eight(0);
 
-			g(gen_3address_alu(ctx, OP_SIZE_NATIVE, ALU_EXTWL, dest, dest, R_OFFSET_IMM, 0));
+			g(gen_3address_alu(ctx, OP_SIZE_NATIVE, ALU_EXTWL, dest, dest, R_SCRATCH_NA_1, 0));
 		}
 #endif
 	} else if (ARCH_REQUIRES_MOV_MASK(OP_SIZE_2)) {
@@ -487,11 +487,11 @@ static bool attr_w attr_unused gen_load_two(struct codegen_context *ctx, unsigne
 
 static bool attr_w gen_load_code_32(struct codegen_context *ctx, unsigned dest, unsigned src, int64_t offset)
 {
-#if ARG_MODE_N == 3 && defined(ARCH_ALPHA) && !(defined(C_BIG_ENDIAN) ^ CODE_ENDIAN) && defined(R_CONST_IMM)
+#if ARG_MODE_N == 3 && defined(ARCH_ALPHA) && !(defined(C_BIG_ENDIAN) ^ CODE_ENDIAN)
 	if (!ARCH_HAS_BWX && UNALIGNED_TRAP) {
 		if (offset & 7) {
-			g(gen_3address_alu_imm(ctx, OP_SIZE_NATIVE, ALU_ADD, R_OFFSET_IMM, src, offset, 0));
-			src = R_OFFSET_IMM;
+			g(gen_3address_alu_imm(ctx, OP_SIZE_NATIVE, ALU_ADD, R_SCRATCH_NA_1, src, offset, 0));
+			src = R_SCRATCH_NA_1;
 			offset = 0;
 		}
 		g(gen_address(ctx, src, offset, IMM_PURPOSE_LDR_OFFSET, OP_SIZE_8));

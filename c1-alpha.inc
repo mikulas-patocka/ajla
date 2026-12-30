@@ -184,7 +184,7 @@ static const uint8_t regs_saved[] = {
 	R_S2,
 #endif
 	R_S5, R_FP };
-static const uint8_t regs_volatile[] = { R_T4, R_T5, R_T6, R_T7, R_A3, R_A4, R_A5, R_T8, R_T9, R_T10, R_T11, R_T12, R_AT, R_GP };
+static const uint8_t regs_volatile[] = { R_T4, R_T5, R_T6, R_T7, R_A3, R_A4, R_A5, R_T8, R_T9, R_T10, R_T11, R_T12, R_AT, R_GP, R_OFFSET_IMM };
 static const uint8_t fp_saved[] = { R_F2, R_F3, R_F4, R_F5, R_F6, R_F7, R_F8, R_F9 };
 #define n_fp_saved(real_type) (optimize_int ? 0 : n_array_elements(fp_saved))
 static const uint8_t fp_volatile[] = { R_F11, R_F12, R_F13, R_F14, R_F15, R_F16, R_F17, R_F18, R_F19, R_F20, R_F21, R_F22, R_F23, R_F24, R_F25, R_F26, R_F27, R_F28, R_F29, R_F30 };
@@ -266,6 +266,12 @@ static bool attr_w gen_address(struct codegen_context *ctx, unsigned base, int64
 		default:
 			internal(file_line, "gen_address: invalid purpose %u (imm %"PRIxMAX", size %u)", purpose, (uintmax_t)imm, size);
 	}
+
+	if (unlikely(ctx->r_offset_imm_allocated)) {
+		ctx->r_offset_imm_retry = true;
+		return false;
+	}
+
 	g(gen_load_constant(ctx, R_OFFSET_IMM, imm));
 	gen_insn(INSN_ALU, OP_SIZE_ADDRESS, ALU_ADD, 0);
 	gen_one(R_OFFSET_IMM);
