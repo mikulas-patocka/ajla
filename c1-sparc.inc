@@ -253,6 +253,7 @@ static const uint8_t regs_volatile[] = { R_G4, R_G5,
 		R_O4,
 		R_O5,
 #endif
+		R_OFFSET_IMM,
 	};
 static const uint8_t fp_saved[] = { 0 };
 #define n_fp_saved(real_type) 0U
@@ -364,6 +365,11 @@ static bool attr_w gen_address(struct codegen_context *ctx, unsigned base, int64
 			break;
 		default:
 			internal(file_line, "gen_address: invalid purpose %u (imm %"PRIxMAX", size %u)", purpose, (uintmax_t)imm, size);
+	}
+
+	if (unlikely(ctx->r_offset_imm_allocated)) {
+		ctx->r_offset_imm_retry = true;
+		return false;
 	}
 
 	g(gen_load_constant(ctx, R_OFFSET_IMM, imm));
