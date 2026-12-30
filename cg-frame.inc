@@ -377,7 +377,7 @@ static bool attr_w gen_load_raw(struct codegen_context *ctx, unsigned size, enum
 	ajla_assert_lo(ex < max_x, (file_line, "gen_load_raw: invalid extension %u", (unsigned)ex));
 	if (frame_t_is_const(slot)) {
 		if (reg_is_fp(reg)) {
-			unsigned real_type;
+			unsigned attr_unused real_type;
 			unsigned addr_reg;
 			int64_t addr_offset;
 			int const_idx;
