@@ -634,9 +634,14 @@ struct codegen_context {
 #endif
 };
 
-static void init_ctx(struct codegen_context *ctx, struct data *fn, bool pcrel)
+static void init_1_ctx(struct codegen_context *ctx, struct data *fn, bool pcrel)
 {
 	ctx->fn = fn;
+	ctx->pc_relative_addressing = pcrel;
+}
+
+static void init_ctx(struct codegen_context *ctx)
+{
 	ctx->local_directory = NULL;
 	ctx->unreachable = false;
 	ctx->label_flags = NULL;
@@ -673,7 +678,6 @@ static void init_ctx(struct codegen_context *ctx, struct data *fn, bool pcrel)
 	ctx->equalities = NULL;
 	ctx->new_insns = NULL;
 	ctx->live_frame = NULL;
-	ctx->pc_relative_addressing = pcrel;
 	ctx->pc_relative_addressing_failed = false;
 	ctx->quickret_regs_valid = false;
 	ctx->flips_fpscr = false;
@@ -2811,38 +2815,41 @@ void *codegen_fn(frame_s *fp, const code_t *ip, union internal_arg ia[])
 {
 	struct codegen_context ctx_;
 	struct codegen_context *ctx = &ctx_;
+	struct data *fn = ia[0].ptr;
 	frame_t i;
 	int8_t rr;
 	struct data *codegen;
 	uint32_t l;
 
-	init_ctx(ctx, ia[0].ptr, !!ARCH_HAS_PC_RELATIVE_ADDRESSING);
-
 	if (unlikely((chicken & CHICKEN_CG) != 0))
-		goto fail;
+		goto fail_noctx;
 
 #ifdef DEBUG_ENV
 	{
 		char *cg = getenv("CG");
 		if (unlikely(cg != NULL)) {
 			if (cg[0] == '!') {
-				if (!strcmp(da(ctx->fn,function)->function_name, cg + 1))
-					goto fail;
+				if (!strcmp(da(fn,function)->function_name, cg + 1))
+					goto fail_noctx;
 			} else if (cg[0] == '+') {
-				if (strcmp(da(ctx->fn,function)->function_name, cg + 1) < 0)
-					goto fail;
+				if (strcmp(da(fn,function)->function_name, cg + 1) < 0)
+					goto fail_noctx;
 			} else if (cg[0] == '-') {
-				if (strcmp(da(ctx->fn,function)->function_name, cg + 1) > 0)
-					goto fail;
+				if (strcmp(da(fn,function)->function_name, cg + 1) > 0)
+					goto fail_noctx;
 			} else {
-				if (strcmp(da(ctx->fn,function)->function_name, cg))
-					goto fail;
+				if (strcmp(da(fn,function)->function_name, cg))
+					goto fail_noctx;
 			}
 		}
 	}
 #endif
 
-retry_without_pcrel:
+	init_1_ctx(ctx, fn, !!ARCH_HAS_PC_RELATIVE_ADDRESSING);
+
+retry:
+	init_ctx(ctx);
+
 	ctx->local_directory = mem_alloc_array_mayfail(mem_calloc_mayfail, struct data **, 0, 0, da(ctx->fn,function)->n_function_pointers, sizeof(struct data *), &ctx->err);
 	if (unlikely(!ctx->local_directory))
 		goto fail;
@@ -2983,14 +2990,8 @@ again:
 	init_arch_context(ctx);
 #endif
 
-	if (unlikely(!gen_mcode(ctx))) {
-		if (ctx->pc_relative_addressing_failed) {
-			done_ctx(ctx);
-			init_ctx(ctx, ia[0].ptr, false);
-			goto retry_without_pcrel;
-		}
+	if (unlikely(!gen_mcode(ctx)))
 		goto fail;
-	}
 
 	rr = resolve_relocs(ctx);
 	if (unlikely(rr == RELOCS_FAIL)) {
@@ -3040,6 +3041,11 @@ have_codegen:
 fail:
 	/*debug("FAILED: %s", da(ctx->fn,function)->function_name);*/
 	done_ctx(ctx);
+	if (ctx->pc_relative_addressing_failed) {
+		ctx->pc_relative_addressing = false;
+		goto retry;
+	}
+fail_noctx:
 	return function_return(fp, pointer_thunk(thunk_alloc_exception_error(error_ajla(EC_SYNC, AJLA_ERROR_NOT_SUPPORTED), NULL, NULL, NULL pass_file_line)));
 }
 
@@ -3083,7 +3089,8 @@ bool codegen_callback_init(struct codegen_callback *cb, void (*callback)(void *p
 	struct codegen_context ctx_;
 	struct codegen_context *ctx = &ctx_;
 
-	init_ctx(ctx, NULL, false);
+	init_1_ctx(ctx, NULL, false);
+	init_ctx(ctx);
 
 	array_init(uint8_t, &ctx->new_code, &ctx->new_code_size);
 
