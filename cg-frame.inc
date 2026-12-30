@@ -1050,6 +1050,13 @@ static bool attr_w gen_frame_store_imm_raw(struct codegen_context *ctx, unsigned
 		return true;
 	}
 #endif
+#if defined(ARCH_S390)
+	if (offset < 0 || offset >= 4096) {
+		g(gen_load_constant(ctx, R_SCRATCH_3, imm));
+		g(gen_store_raw(ctx, size, R_FRAME, 0, offset, R_SCRATCH_3));
+		return true;
+	}
+#endif
 	g(gen_address(ctx, R_FRAME, offset, IMM_PURPOSE_MVI_CLI_OFFSET, size));
 	g(gen_imm(ctx, imm, IMM_PURPOSE_STORE_VALUE, size));
 	gen_insn(INSN_MOV, size, 0, MOV_WRITES_FLAGS(ARG_ADDRESS_1, ARG_IMM));
