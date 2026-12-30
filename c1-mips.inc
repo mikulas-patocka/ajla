@@ -248,7 +248,7 @@ static const uint8_t regs_volatile[] = { R_A3,
 #ifndef HAVE_BITWISE_FRAME
 	R_T1, R_T2,
 #endif
-	R_T5, R_T6, R_T7, R_T8, R_T9 };
+	R_T5, R_T6, R_T7, R_T8, R_T9, R_OFFSET_IMM };
 
 #ifdef ARCH_MIPS_O32
 
@@ -425,6 +425,12 @@ static bool attr_w gen_address(struct codegen_context *ctx, unsigned base, int64
 		default:
 			internal(file_line, "gen_address: invalid purpose %u (imm %"PRIxMAX", size %u)", purpose, (uintmax_t)imm, size);
 	}
+
+	if (unlikely(ctx->r_offset_imm_allocated)) {
+		ctx->r_offset_imm_retry = true;
+		return false;
+	}
+
 	g(gen_load_constant(ctx, R_OFFSET_IMM, imm));
 	gen_insn(INSN_ALU, OP_SIZE_ADDRESS, ALU_ADD, 0);
 	gen_one(R_OFFSET_IMM);

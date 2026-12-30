@@ -642,7 +642,7 @@ static void init_1_ctx(struct codegen_context *ctx, struct data *fn, bool pcrel)
 {
 	ctx->fn = fn;
 	ctx->pc_relative_addressing = pcrel;
-#if defined(ARCH_ARM) || defined(ARCH_PARISC) || defined(ARCH_S390)
+#if defined(ARCH_ARM) || defined(ARCH_MIPS) || defined(ARCH_PARISC) || defined(ARCH_S390)
 	ctx->r_offset_imm_available = true;
 #else
 	ctx->r_offset_imm_available = false;
