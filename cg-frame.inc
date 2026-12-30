@@ -1051,7 +1051,7 @@ static bool attr_w gen_frame_store_imm_raw(struct codegen_context *ctx, unsigned
 	}
 #endif
 #if defined(ARCH_S390)
-	if (offset < 0 || offset >= 4096) {
+	if (size != OP_SIZE_1 && (offset < 0 || offset >= 4096)) {
 		g(gen_load_constant(ctx, R_SCRATCH_3, imm));
 		g(gen_store_raw(ctx, size, R_FRAME, 0, offset, R_SCRATCH_3));
 		return true;
