@@ -751,7 +751,23 @@ static bool attr_w gen_load_fn_or_curry(struct codegen_context *ctx, frame_t fn_
 	return true;
 }
 
-static int allocate_register(unsigned *index_saved, unsigned *index_volatile, unsigned attr_unused *index_address, unsigned attr_unused *index_bool, unsigned *index_fp_saved, unsigned *index_fp_volatile, unsigned attr_unused *index_vector_volatile, unsigned attr_unused *index_x87, const struct type *t)
+struct allocation_state {
+	uchar_efficient_t index_saved;
+	uchar_efficient_t index_volatile;
+	uchar_efficient_t index_address;
+	uchar_efficient_t index_bool;
+	uchar_efficient_t index_fp_saved;
+	uchar_efficient_t index_fp_volatile;
+	uchar_efficient_t index_vector_volatile;
+	uchar_efficient_t index_fp_x87;
+};
+
+static void init_allocation_state(struct allocation_state *st)
+{
+	memset(st, 0, sizeof(struct allocation_state));
+}
+
+static int allocate_register(struct allocation_state *st, const struct type *t)
 {
 	if (!ARCH_HAS_BWX && (t->size && t->size < 1U << OP_SIZE_4))
 		return -1;
@@ -761,26 +777,26 @@ static int allocate_register(unsigned *index_saved, unsigned *index_volatile, un
 				return -1;
 #if ARCH_HAS_BITWISE_BOOL
 			if (t->tag == TYPE_TAG_bool) {
-				if (*index_bool < n_array_elements(regs_bool))
-					return regs_bool[(*index_bool)++];
+				if (st->index_bool < n_array_elements(regs_bool))
+					return regs_bool[st->index_bool++];
 				return -1;
 			}
 #endif
 		} else {
 #if defined(ARCH_M68K)
-			if (*index_address < n_array_elements(regs_address)) {
-				return regs_address[(*index_address)++];
+			if (st->index_address < n_array_elements(regs_address)) {
+				return regs_address[st->index_address++];
 			}
 #endif
 		}
-		if (*index_saved < n_regs_saved + zero
+		if (st->index_saved < n_regs_saved + zero
 #if defined(ARCH_PARISC) || defined(ARCH_SPARC)
 			&& t->size <= 1U << OP_SIZE_ADDRESS
 #endif
 		) {
-			return regs_saved[(*index_saved)++];
-		} else if (*index_volatile < n_regs_volatile + zero) {
-			return regs_volatile[(*index_volatile)++];
+			return regs_saved[st->index_saved++];
+		} else if (st->index_volatile < n_regs_volatile + zero) {
+			return regs_volatile[st->index_volatile++];
 		} else {
 			return -1;
 		}
@@ -790,8 +806,8 @@ static int allocate_register(unsigned *index_saved, unsigned *index_volatile, un
 		if (!((SUPPORTED_FP >> real_type) & 1)) {
 #ifdef SUPPORTED_FP_X87
 			if ((SUPPORTED_FP_X87 >> real_type) & 1) {
-				if (*index_x87 < n_array_elements(fp_x87)) {
-					return fp_x87[(*index_x87)++];
+				if (st->index_fp_x87 < n_array_elements(fp_x87)) {
+					return fp_x87[st->index_fp_x87++];
 				}
 			}
 #endif
@@ -799,8 +815,8 @@ static int allocate_register(unsigned *index_saved, unsigned *index_volatile, un
 		}
 #if defined(ARCH_POWER)
 		if (real_type == 4) {
-			if (*index_vector_volatile < n_vector_volatile + zero) {
-				return vector_volatile[(*index_vector_volatile)++];
+			if (st->index_vector_volatile < n_vector_volatile + zero) {
+				return vector_volatile[st->index_vector_volatile++];
 			}
 			return -1;
 		}
@@ -810,16 +826,16 @@ static int allocate_register(unsigned *index_saved, unsigned *index_volatile, un
 		if (S390_VEC && real_type == 4)
 			goto fp_no_saved;
 #endif
-		idx = round_up(*index_fp_saved, n_fp_registers);
+		idx = round_up(st->index_fp_saved, n_fp_registers);
 		if (idx + n_fp_registers <= n_fp_saved(real_type) + zero) {
-			*index_fp_saved = idx + n_fp_registers;
+			st->index_fp_saved = idx + n_fp_registers;
 			return fp_saved[idx];
 		}
 		goto fp_no_saved;
 fp_no_saved:
-		idx = round_up(*index_fp_volatile, n_fp_registers);
+		idx = round_up(st->index_fp_volatile, n_fp_registers);
 		if (idx + n_fp_registers <= n_fp_volatile(real_type)) {
-			*index_fp_volatile = idx + n_fp_registers;
+			st->index_fp_volatile = idx + n_fp_registers;
 			return fp_volatile[idx];
 		}
 	}
@@ -829,26 +845,20 @@ fp_no_saved:
 static bool test_quick_return(struct codegen_context *ctx, frame_t *ret_vars, arg_t n_ret, uint8_t *regs, uint8_t *sizes)
 {
 	arg_t i;
-	unsigned index_saved = 0;
-	unsigned index_volatile = 0;
-	unsigned index_address = 0;
-	unsigned index_bool = 0;
-	unsigned index_fp_saved = 0;
-	unsigned index_fp_volatile = 0;
-	unsigned index_vector_volatile = 0;
-	unsigned index_fp_x87 = 0;
+	struct allocation_state st;
+	init_allocation_state(&st);
 	for (i = 0; i < n_ret; i++) {
 		frame_t v = ret_vars[i];
 		const struct type *t = get_type_of_local(ctx, v);
 		int reg;
-		reg = allocate_register(&index_saved, &index_volatile, &index_address, &index_bool, &index_fp_saved, &index_fp_volatile, &index_vector_volatile, &index_fp_x87, t);
+		reg = allocate_register(&st, t);
 		if (reg < 0)
 			return false;
 		regs[i] = reg;
 		if (sizes)
 			sizes[i] = t->size;
 	}
-	if (unlikely(index_fp_x87 != 0))
+	if (unlikely(st.index_fp_x87 != 0))
 		return false;
 	return true;
 }
