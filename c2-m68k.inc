@@ -796,7 +796,7 @@ static bool attr_w cgen_lea(struct codegen_context *ctx, uint8_t *arg1, uint8_t 
 		goto invl;
 	reg1 = arg1[0];
 
-	if (!R_IS_A(arg2[0]))
+	if (!R_IS_A(arg2[0]) && arg2[0] != R_PCN)
 		goto invl;
 	reg2 = arg2[0];
 
@@ -808,6 +808,22 @@ static bool attr_w cgen_lea(struct codegen_context *ctx, uint8_t *arg1, uint8_t 
 		shift = arg3[1] & ARG_SHIFT_AMOUNT;
 		if (shift >= 4)
 			goto invl;
+	} else if (arg3[0] == ARG_IMM && reg2 == R_PCN) {
+		int64_t imm = get_imm(&arg3[1]);
+		imm -= (uint64_t)ctx->mcode_size + 2;
+		mc = M68K_LEA;
+		mc |= (reg1 & 7) << 9;
+		if (imm_is_16bit(imm)) {
+			mc |= M68K_ADDR_PC_D16;
+			cgen_two(mc);
+			cgen_two(imm);
+		} else {
+			mc |= M68K_ADDR_PC_D8_X;
+			cgen_two(mc);
+			cgen_two(M68K_EW_FULL | M68K_EW_IS_NO_IND | M68K_EW_BD_2);
+			cgen_four(imm);
+		}
+		return true;
 	} else if (arg3[0] == ARG_IMM) {
 		int64_t imm = get_imm(&arg3[1]);
 		if (neg_imm)

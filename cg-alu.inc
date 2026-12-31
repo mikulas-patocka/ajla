@@ -32,11 +32,12 @@ static bool attr_w gen_alu_upcall(struct codegen_context *ctx, size_t upcall, un
 	if (slot_3 != NO_FRAME_T && slot_is_register(ctx, slot_3) && !reg_is_x87(ctx->registers[slot_3]))
 		g(spill(ctx, slot_3));
 	if (frame_t_is_const(slot_2) && TYPE_TAG_IS_REAL(get_type_of_local(ctx, slot_1)->tag)) {
+		int64_t offset;
 		g(gen_upcall_start(ctx, upcall, 3, true));
 		g(gen_frame_address(ctx, slot_1, 0, R_ARG0));
 		g(gen_upcall_argument(ctx, 0));
-		g(gen_load_raw(ctx, OP_SIZE_ADDRESS, zero_x, R_FRAME, 0, frame_offs(function), false, R_ARG1));
-		g(gen_3address_alu_imm(ctx, OP_SIZE_ADDRESS, ALU_ADD, R_ARG1, R_ARG1, frame_t_get_const(slot_2), 0));
+		g(gen_pool_address_in_reg(ctx, frame_t_get_const(slot_2), R_ARG1, &offset));
+		g(gen_3address_alu_imm(ctx, OP_SIZE_ADDRESS, ALU_ADD, R_ARG1, R_ARG1, offset, 0));
 		g(gen_upcall_argument(ctx, 1));
 		g(gen_frame_address(ctx, slot_r, 0, R_ARG2));
 		g(gen_upcall_argument(ctx, 2));
@@ -3143,6 +3144,8 @@ static bool attr_w gen_real_constant(struct codegen_context *ctx, const struct t
 	unsigned real_type = TYPE_TAG_IDX_REAL(t->tag);
 	unsigned op_size = real_type_to_op_size(real_type);
 	int const_idx = get_known_constant(ctx, op_size, c);
+	unsigned addr_reg;
+	int64_t addr_offset;
 
 	setup_fr_scratch;
 
@@ -3151,8 +3154,6 @@ static bool attr_w gen_real_constant(struct codegen_context *ctx, const struct t
 		if (const_idx >= 0) {
 			gen_insn(INSN_X87_FLDC, OP_SIZE_10, const_idx, 0);
 		} else {
-			unsigned addr_reg;
-			int64_t addr_offset;
 			g(gen_pool_address(ctx, op_size, c, &addr_reg, &addr_offset));
 			g(gen_address(ctx, addr_reg, addr_offset, IMM_PURPOSE_VLDR_VSTR_OFFSET, op_size));
 			gen_insn(INSN_X87_FLD, op_size, 0, 0);
@@ -3164,8 +3165,6 @@ static bool attr_w gen_real_constant(struct codegen_context *ctx, const struct t
 	}
 #endif
 	if (slot_is_register(ctx, slot_r)) {
-		unsigned addr_reg;
-		int64_t addr_offset;
 #if defined(ARCH_X86)
 		if (const_idx == 6) {
 			g(gen_3address_alu(ctx, OP_SIZE_16, ALU_XOR, ctx->registers[slot_r], ctx->registers[slot_r], ctx->registers[slot_r], 0));
@@ -3185,8 +3184,6 @@ static bool attr_w gen_real_constant(struct codegen_context *ctx, const struct t
 	}
 
 	if ((SUPPORTED_FP >> real_type) & 1) {
-		unsigned addr_reg;
-		int64_t addr_offset;
 #if defined(ARCH_X86)
 		if (const_idx == 6) {
 			g(gen_3address_alu(ctx, OP_SIZE_16, ALU_XOR, fr_scratch_1, fr_scratch_1, fr_scratch_1, 0));
@@ -3212,8 +3209,6 @@ static bool attr_w gen_real_constant(struct codegen_context *ctx, const struct t
 		if (const_idx >= 0) {
 			gen_insn(INSN_X87_FLDC, OP_SIZE_10, const_idx, 0);
 		} else {
-			unsigned addr_reg;
-			int64_t addr_offset;
 			g(gen_pool_address(ctx, op_size, c, &addr_reg, &addr_offset));
 			g(gen_address(ctx, addr_reg, addr_offset, IMM_PURPOSE_VLDR_VSTR_OFFSET, op_size));
 			gen_insn(INSN_X87_FLD, op_size, 0, 0);
@@ -3225,9 +3220,8 @@ static bool attr_w gen_real_constant(struct codegen_context *ctx, const struct t
 	}
 #endif
 
-	g(gen_load_raw(ctx, OP_SIZE_ADDRESS, zero_x, R_FRAME, 0, frame_offs(function), false, R_SCRATCH_2));
-	g(gen_memcpy_raw(ctx, R_FRAME, (size_t)slot_r * slot_size, R_SCRATCH_2, c, t->size, t->align, false, true));
-
+	g(gen_pool_address_in_reg(ctx, c, R_SCRATCH_2, &addr_offset));
+	g(gen_memcpy_raw(ctx, R_FRAME, (size_t)slot_r * slot_size, R_SCRATCH_2, addr_offset, t->size, t->align, false, true));
 	return true;
 }
 

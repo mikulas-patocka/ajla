@@ -126,6 +126,31 @@ static bool attr_w gen_pool_address(struct codegen_context *ctx, unsigned attr_u
 	return true;
 }
 
+static bool attr_w gen_pool_address_in_reg(struct codegen_context *ctx, frame_t idx, unsigned reg, int64_t *offset)
+{
+#if defined(R_PCN)
+	if (ctx->pc_relative_addressing) {
+#if defined(ARCH_M68K)
+		if (!R_IS_A(reg)) {
+			g(gen_pool_address_in_reg(ctx, idx, R_SCRATCH_A, offset));
+			g(gen_mov(ctx, OP_SIZE_ADDRESS, reg, R_SCRATCH_A));
+			return true;
+		}
+#endif
+		gen_insn(INSN_ALU, OP_SIZE_ADDRESS, ALU_ADD, 0);
+		gen_one(reg);
+		gen_one(R_PCN);
+		gen_one(ARG_IMM);
+		gen_eight((uint64_t)idx - (uint64_t)function_real_pool_offset(ctx->fn));
+		*offset = 0;
+		return true;
+	}
+#endif
+	g(gen_load_raw(ctx, OP_SIZE_ADDRESS, zero_x, R_FRAME, 0, frame_offs(function), false, reg));
+	*offset = idx;
+	return true;
+}
+
 static bool attr_w gen_frame_address(struct codegen_context *ctx, frame_t slot, int64_t offset, unsigned reg)
 {
 	offset += (size_t)slot * slot_size;

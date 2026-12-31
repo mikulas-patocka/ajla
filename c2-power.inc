@@ -1026,6 +1026,12 @@ static bool attr_w cgen_alus(struct codegen_context *ctx, unsigned size, unsigne
 	uint32_t mc;
 	int64_t imm;
 
+	if (likely(arg1[0] < 32) && unlikely(arg2[0] == R_PCN) && likely(arg3[0] == ARG_IMM)) {
+		imm = get_imm(&arg3[1]);
+		cgen_prefix(POWER_PADDI, arg1[0], R_PCN, imm);
+		return true;
+	}
+
 	if (reg_is_cr(arg1[0]) || reg_is_cr(arg2[0]) || reg_is_cr(arg3[0])) {
 		uint8_t cr_scratch = R_CG_CR_SCRATCH;
 		if (arg1[0] < 32) {

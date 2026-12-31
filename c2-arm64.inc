@@ -31,6 +31,7 @@
 #define  ARM64_ADDV_SIZE		0x00c00000U
 #define ARM64_MOVI_S		0x0f000400U
 #define ARM64_MOVI_H		0x0f008400U
+#define ARM64_ADR		0x10000000U
 #define ARM64_ADDSUB_IMM	0x11000000U
 #define  ARM64_ADDSUB_IMM_SHIFT12	0x00400000U
 #define  ARM64_ADDSUB_SET_FLAGS		0x20000000U
@@ -414,6 +415,20 @@ static bool attr_w cgen_alu_args(struct codegen_context *ctx, unsigned size, uns
 	uint8_t z = R_ZR;
 	if (unlikely(arg1[0] >= 32))
 		goto invalid;
+	if (unlikely(arg2[0] == R_PCN) && likely(arg3[0] == ARG_IMM) && likely(alu == ALU_ADD)) {
+		imm = get_imm(&arg3[1]);
+		imm -= (uint64_t)ctx->mcode_size;
+		if (imm < -0x100000 || imm >= 0x100000) {
+			ctx->pc_relative_addressing_failed = true;
+			return false;
+		}
+		mc = ARM64_ADR;
+		mc |= arg1[0];
+		mc |= (uint32_t)(((uint64_t)imm >> 2) & 0x7ffff) << 5;
+		mc |= (uint32_t)(imm & 3) << 29;
+		cgen_four(mc);
+		return true;
+	}
 	if (unlikely(alu == ALU_MUL)) {
 		mc = ARM64_MADDSUB;
 		if (size == OP_SIZE_8 &&
