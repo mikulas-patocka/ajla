@@ -243,6 +243,7 @@ struct pcode_type {
 	frame_t slot;
 	pcode_t color;
 	int8_t extra_type;
+	int8_t orig_type;
 	bool is_dereferenced_in_call_argument;
 	uint8_t varflags;
 };
@@ -1453,19 +1454,19 @@ do {									\
 } while (0)
 
 #define re(n, rtype, ntype, pack, unpack)				\
-static bool cat(pcode_generate_,rtype)(ntype val, uint8_t **blob, size_t *blob_len, ajla_error_t *err)\
+static bool cat(pcode_generate_,rtype)(pcode_t typ, ntype val, uint8_t **blob, size_t *blob_len, ajla_error_t *err)\
 {									\
 	int ex_bits, sig_bits;						\
 	int min_exp, max_exp, e;					\
 	int pos;							\
 	ntype norm;							\
-	switch (n) {							\
-		case 0:	ex_bits = 5; sig_bits = 11; break;		\
-		case 1:	ex_bits = 8; sig_bits = 24; break;		\
-		case 2:	ex_bits = 11; sig_bits = 53; break;		\
-		case 3:	ex_bits = 15; sig_bits = 64; break;		\
-		case 4:	ex_bits = 15; sig_bits = 113; break;		\
-		default: internal(file_line, "invalid real type %d", n);\
+	switch (typ) {							\
+		case T_Real16:	ex_bits = 5; sig_bits = 11; break;	\
+		case T_Real32:	ex_bits = 8; sig_bits = 24; break;	\
+		case T_Real64:	ex_bits = 11; sig_bits = 53; break;	\
+		case T_Real80:	ex_bits = 15; sig_bits = 64; break;	\
+		case T_Real128:	ex_bits = 15; sig_bits = 113; break;	\
+		default: internal(file_line, "invalid real type %d", typ);\
 	}								\
 	min_exp = -(1 << (ex_bits - 1)) - sig_bits + 3;			\
 	max_exp = (1 << (ex_bits - 1)) - sig_bits + 2;			\
@@ -1565,7 +1566,7 @@ do {									\
 				goto process_int;
 #define re(n, rtype, ntype, pack, unpack)				\
 			case TYPE_TAG_real + n:	{			\
-				if (unlikely(!cat(pcode_generate_,rtype)(unpack(*cast_ptr(rtype *, da_flat(d))), &blob, &blob_len, err))) {\
+				if (unlikely(!cat(pcode_generate_,rtype)(pcode_type, unpack(*cast_ptr(rtype *, da_flat(d))), &blob, &blob_len, err))) {\
 					if (blob)			\
 						mem_free(blob);		\
 					return false;			\
@@ -1629,20 +1630,20 @@ process_real:
 #define test(bit)	((size_t)(bit) < 8 * dl ? (d[(bit) >> 3] >> ((bit) & 7)) & 1 : dl ? d[dl - 1] >> 7 : 0)
 
 #define re(n, rtype, ntype, pack, unpack)				\
-static inline rtype cat(strto_,rtype)(const unsigned char *d, size_t dl)\
+static inline rtype cat(strto_,rtype)(pcode_t typ, const unsigned char *d, size_t dl)\
 {									\
 	int ex_bits, sig_bits;						\
 	int ex;								\
 	int i;								\
 	bool b;								\
 	ntype val;							\
-	switch (n) {							\
-		case 0:	ex_bits = 5; sig_bits = 11; break;		\
-		case 1:	ex_bits = 8; sig_bits = 24; break;		\
-		case 2:	ex_bits = 11; sig_bits = 53; break;		\
-		case 3:	ex_bits = 15; sig_bits = 64; break;		\
-		case 4:	ex_bits = 15; sig_bits = 113; break;		\
-		default: internal(file_line, "invalid real type %d", n);\
+	switch (typ) {							\
+		case T_Real16:	ex_bits = 5; sig_bits = 11; break;	\
+		case T_Real32:	ex_bits = 8; sig_bits = 24; break;	\
+		case T_Real64:	ex_bits = 11; sig_bits = 53; break;	\
+		case T_Real80:	ex_bits = 15; sig_bits = 64; break;	\
+		case T_Real128:	ex_bits = 15; sig_bits = 113; break;	\
+		default: internal(file_line, "invalid real type %d", typ);\
 	}								\
 	ex = 0;								\
 	b = false;							\
@@ -1665,12 +1666,12 @@ static inline rtype cat(strto_,rtype)(const unsigned char *d, size_t dl)\
 for_all_real(re, for_all_empty)
 #undef re
 
-bool pcode_decode_real(const struct type *type, const uint8_t attr_unused *blob, size_t attr_unused blob_l, uint8_t attr_unused **result, ajla_error_t *err)
+bool pcode_decode_real(const struct type *type, pcode_t typ, const uint8_t attr_unused *blob, size_t attr_unused blob_l, uint8_t attr_unused **result, ajla_error_t *err)
 {
 	switch (type->tag) {
 #define re(n, rtype, ntype, pack, unpack)				\
 		case TYPE_TAG_real + n: {				\
-			rtype val = cat(strto_,rtype)(blob, blob_l);	\
+			rtype val = cat(strto_,rtype)(typ, blob, blob_l);\
 			if (unlikely(!(*result = mem_alloc_array_mayfail(mem_calloc_mayfail, uint8_t *, 0, 0, sizeof(rtype), sizeof(code_t), err))))\
 				goto err;				\
 			memcpy(*result, &val, sizeof(rtype));		\
@@ -1766,13 +1767,13 @@ exception:
 	return -1;
 }
 
-static bool pcode_get_inline_const_from_blob(struct build_function_context *ctx, const struct type *type, uint8_t *blob, size_t l, pcode_t *cnst)
+static bool pcode_get_inline_const_from_blob(struct build_function_context *ctx, const struct pcode_type *pt, uint8_t *blob, size_t l, pcode_t *cnst)
 {
-	if (TYPE_TAG_IS_REAL(type->tag)) {
+	if (TYPE_TAG_IS_REAL(pt->type->tag)) {
 		uint8_t *result;
-		if (!pcode_decode_real(type, blob, l, &result, ctx->err))
+		if (!pcode_decode_real(pt->type, pt->orig_type, blob, l, &result, ctx->err))
 			return false;
-		*cnst = pcode_alloc_real(ctx, type, result);
+		*cnst = pcode_alloc_real(ctx, pt->type, result);
 		mem_free(result);
 		if (unlikely(*cnst < 0))
 			return false;
@@ -1953,7 +1954,7 @@ static bool pcode_generate_real_from_blob(struct build_function_context *ctx, co
 	uint8_t *raw_real;
 	pcode_t cnst;
 	code_t code;
-	if (!unlikely(pcode_decode_real(tr->type, blob, l, &raw_real, ctx->err))) {
+	if (!unlikely(pcode_decode_real(tr->type, tr->orig_type, blob, l, &raw_real, ctx->err))) {
 		mem_free(blob);
 		goto exception;
 	}
@@ -2869,7 +2870,7 @@ static bool pcode_generate_instructions(struct build_function_context *ctx)
 				}
 				tr = get_var_type(ctx, res);
 				t1 = get_var_type(ctx, a1);
-				if (unlikely(!pcode_get_inline_const_from_blob(ctx, t1->type, blob, l, &cnst))) {
+				if (unlikely(!pcode_get_inline_const_from_blob(ctx, t1, blob, l, &cnst))) {
 					mem_free(blob);
 					goto exception;
 				}
@@ -3019,13 +3020,13 @@ static bool pcode_generate_instructions(struct build_function_context *ctx)
 				tr = get_var_type(ctx, res);
 				t1 = get_var_type(ctx, a1);
 				ajla_assert_lo(t1->type->tag == TYPE_TAG_bool, (file_line, "P_SelectConst(%s): invalid types: %u, %u", function_name(ctx), t1->type->tag, tr->type->tag));
-				if (unlikely(!pcode_get_inline_const_from_blob(ctx, tr->type, blob, l, &cnst))) {
+				if (unlikely(!pcode_get_inline_const_from_blob(ctx, tr, blob, l, &cnst))) {
 					mem_free(blob);
 					mem_free(blob2);
 					goto exception;
 				}
 				mem_free(blob);
-				if (unlikely(!pcode_get_inline_const_from_blob(ctx, tr->type, blob2, l2, &cnst2))) {
+				if (unlikely(!pcode_get_inline_const_from_blob(ctx, tr, blob2, l2, &cnst2))) {
 					mem_free(blob2);
 					goto exception;
 				}
@@ -4027,6 +4028,7 @@ static pointer_t pcode_build_function_core(frame_s *fp, const code_t *ip, const 
 		pt->typ = typ;
 		pt->argument = NULL;
 		pt->extra_type = 0;
+		pt->orig_type = typ;
 		pt->varflags = varflags;
 
 		if (color == -1) {

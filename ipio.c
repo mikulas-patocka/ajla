@@ -4611,7 +4611,7 @@ static void * attr_fastcall io_real_to_int_handler(struct io_ctx *ctx)
 	ctx->str_l--;
 
 	type = pcode_get_type(typ);
-	ret = pcode_decode_real(type, cast_ptr(const uint8_t *, ctx->str), ctx->str_l, &result, &ctx->err);
+	ret = pcode_decode_real(type, typ, cast_ptr(const uint8_t *, ctx->str), ctx->str_l, &result, &ctx->err);
 	mem_free(ctx->str);
 	if (unlikely(!ret)) {
 		io_terminate_with_error(ctx, ctx->err, true, NULL);
