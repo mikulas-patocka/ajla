@@ -1508,7 +1508,7 @@ typedef unsigned timestamp_t;
 #define CALL_MODE_STRICT	1
 #define CALL_MODE_SPARK		2
 #define CALL_MODE_WEAKSPARK	3
-#define CALL_MODE_VALID(v)	((v) >= 0 && (v) <= 3)
+#define CALL_MODE_VALID(v)	((v) >= zero && (v) <= 3)
 
 struct frame_struct {
 	struct data *function;
