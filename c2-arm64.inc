@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024 - 2026 Mikulas Patocka
+ * Copyright (C) 2024 - 2027 Mikulas Patocka
  *
  * This file is part of Ajla.
  *
@@ -46,6 +46,8 @@
 #define ARM64_EXTR		0x13800000U
 #define  ARM64_EXTR_SIZE		0x80400000U
 #define ARM64_B			0x14000000U
+#define ARM64_LD_PCREL		0x18000000U
+#define  ARM64_LD_PCREL_64		0x40000000U
 #define ARM64_ADCSBC		0x1a000000U
 #define  ARM64_ADCSBC_SET_FLAGS		0x20000000U
 #define  ARM64_ADCSBC_SBC		0x40000000U
@@ -276,6 +278,22 @@ invalid:
 	return false;
 }
 
+static bool attr_w cgen_ld_pcrel(struct codegen_context *ctx, uint32_t mc, unsigned dest, int64_t imm)
+{
+	mc |= dest & 31;
+	imm -= (uint64_t)ctx->mcode_size;
+	if (imm & 3)
+		internal(file_line, "cgen_ld_pcrel: unaligned offset %"PRIxMAX"", (uintmax_t)imm);
+	imm /= 4;
+	if (imm < -0x40000 || imm >= 0x40000) {
+		ctx->pc_relative_addressing_failed = true;
+		return false;
+	}
+	mc |= (uint32_t)(imm & 0x7ffff) << 5;
+	cgen_four(mc);
+	return true;
+}
+
 static bool attr_w cgen_mov(struct codegen_context *ctx, unsigned size, bool sx)
 {
 	int64_t imm;
@@ -340,6 +358,17 @@ static bool attr_w cgen_mov(struct codegen_context *ctx, unsigned size, bool sx)
 			}
 			internal(file_line, "cgen_mov: immediate out of range: %"PRIxMAX"", (uintmax_t)imm);
 		}
+		if (arg2[0] == ARG_ADDRESS_1 && arg2[1] == R_PCN) {
+			mc = ARM64_LD_PCREL;
+			switch (size) {
+				case OP_SIZE_4:		break;
+				case OP_SIZE_8:		mc |= ARM64_LD_PCREL_64; break;
+				default:		goto invalid;
+			}
+			imm = get_imm(&arg2[2]);
+			g(cgen_ld_pcrel(ctx, mc, arg1[0], imm));
+			return true;
+		}
 		if (!sx || size == OP_SIZE_NATIVE)
 			return cgen_ldr_str(ctx, ARM64_LDST_LD_UX, size, arg1[0], arg2);
 		else
@@ -375,19 +404,10 @@ static bool attr_w cgen_mov(struct codegen_context *ctx, unsigned size, bool sx)
 				case OP_SIZE_4:		mc |= ARM64_LD_FP_PCREL_32; break;
 				case OP_SIZE_8:		mc |= ARM64_LD_FP_PCREL_64; break;
 				case OP_SIZE_16:	mc |= ARM64_LD_FP_PCREL_128; break;
+				default:		goto invalid;
 			}
-			mc |= arg1[0] & 31;
 			imm = get_imm(&arg2[2]);
-			imm -= (uint64_t)ctx->mcode_size;
-			if (imm & 3)
-				internal(file_line, "cgen_mov: unaligned offset %"PRIxMAX"", (uintmax_t)imm);
-			imm /= 4;
-			if (imm < -0x40000 || imm >= 0x40000) {
-				ctx->pc_relative_addressing_failed = true;
-				return false;
-			}
-			mc |= (uint32_t)(imm & 0x7ffff) << 5;
-			cgen_four(mc);
+			g(cgen_ld_pcrel(ctx, mc, arg1[0], imm));
 			return true;
 		}
 		return cgen_ldr_str(ctx, ARM64_LDST_LD_UX | ARM64_LDST_FP, size, arg1[0] & 31, arg2);

@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024 - 2026 Mikulas Patocka
+ * Copyright (C) 2024 - 2027 Mikulas Patocka
  *
  * This file is part of Ajla.
  *
@@ -147,7 +147,11 @@ static bool attr_w gen_3address_alu_imm(struct codegen_context *ctx, unsigned si
 {
 	unsigned purpose = alu_purpose(alu);
 	bool is_2a = !ARCH_IS_3ADDRESS_IMM(alu, writes_flags) && dest != src;
-	if ((alu == ALU_ADD || alu == ALU_OR || alu == ALU_SUB || alu == ALU_XOR) && !imm && !writes_flags) {
+	if ((alu == ALU_ADD || alu == ALU_OR || alu == ALU_SUB || alu == ALU_XOR) && !imm && !writes_flags
+#if defined(R_PCN)
+		&& src != R_PCN
+#endif
+		) {
 		g(gen_mov(ctx, ARCH_PARTIAL_ALU(size) ? OP_SIZE_NATIVE : size, dest, src));
 		return true;
 	}

@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024 - 2026 Mikulas Patocka
+ * Copyright (C) 2024 - 2027 Mikulas Patocka
  *
  * This file is part of Ajla.
  *
@@ -1598,7 +1598,7 @@ static bool attr_w gen_memcpy_raw(struct codegen_context *ctx, unsigned dest_bas
 #if defined(ARCH_M68K)
 		bool inc_src = false;
 		bool inc_dest = false;
-		if (R_IS_A(src_base) && R_IS_D(dest_base)) {
+		if ((R_IS_A(src_base) || src_base == R_PCN) && R_IS_D(dest_base)) {
 			g(gen_address_register(ctx, dest_base, &dest_base));
 		} else if (R_IS_D(src_base) && R_IS_A(dest_base)) {
 			g(gen_address_register(ctx, src_base, &src_base));
@@ -1618,10 +1618,11 @@ static bool attr_w gen_memcpy_raw(struct codegen_context *ctx, unsigned dest_bas
 			unsigned attr_unused reg;
 			unsigned this_step;
 			unsigned this_op_size;
+			unsigned in_op_size;
 			bool attr_unused x86_unaligned = false;
 #if defined(ARCH_ARM)
 #if defined(ARCH_ARM64)
-			if (size >= 2U << OP_SIZE_16 && cpu_test_feature(CPU_FEATURE_neon)) {
+			if (size >= 2U << OP_SIZE_16 && cpu_test_feature(CPU_FEATURE_neon) && src_base != R_PCN) {
 				g(gen_address(ctx, src_base, src_offset, IMM_PURPOSE_LDP_STP_OFFSET, OP_SIZE_16));
 				gen_insn(INSN_LDP, OP_SIZE_16, 0, 0);
 				gen_one(FR_SCRATCH_1);
@@ -1641,7 +1642,7 @@ static bool attr_w gen_memcpy_raw(struct codegen_context *ctx, unsigned dest_bas
 				continue;
 			}
 #endif
-			if (size >= 2U << OP_SIZE_NATIVE
+			if (size >= 2U << OP_SIZE_NATIVE && src_base != R_PCN
 #if defined(ARCH_ARM32)
 				&& align >= 1U << OP_SIZE_NATIVE && ARM_T2
 #endif
@@ -1726,15 +1727,20 @@ static bool attr_w gen_memcpy_raw(struct codegen_context *ctx, unsigned dest_bas
 				goto next_unit;
 			}
 #endif
-			if (ARCH_REQUIRES_MOV_MASK(this_op_size)) {
-				g(gen_address(ctx, src_base, src_offset, IMM_PURPOSE_LDR_OFFSET, this_op_size));
-				gen_insn(INSN_MOV_MASK, OP_SIZE_NATIVE, this_op_size == OP_SIZE_1 ? MOV_MASK_0_8 : MOV_MASK_0_16, MOV_WRITES_FLAGS(reg, ARG_ADDRESS_1));
+			in_op_size = this_op_size;
+#if defined(ARCH_ARM64)
+			if (src_base == R_PCN)
+				in_op_size = maximum(in_op_size, OP_SIZE_4);
+#endif
+			if (ARCH_REQUIRES_MOV_MASK(in_op_size)) {
+				g(gen_address(ctx, src_base, src_offset, IMM_PURPOSE_LDR_OFFSET, in_op_size));
+				gen_insn(INSN_MOV_MASK, OP_SIZE_NATIVE, in_op_size == OP_SIZE_1 ? MOV_MASK_0_8 : MOV_MASK_0_16, MOV_WRITES_FLAGS(reg, ARG_ADDRESS_1));
 				gen_one(reg);
 				gen_one(reg);
 				gen_address_offset();
 			} else {
-				g(gen_address(ctx, src_base, src_offset, ARCH_PREFERS_SX(this_op_size) ? IMM_PURPOSE_LDR_SX_OFFSET : IMM_PURPOSE_LDR_OFFSET, this_op_size));
-				gen_insn(ARCH_PREFERS_SX(this_op_size) ? INSN_MOVSX : INSN_MOV, this_op_size, x86_unaligned, MOV_WRITES_FLAGS(reg, ARG_ADDRESS_1));
+				g(gen_address(ctx, src_base, src_offset, ARCH_PREFERS_SX(in_op_size) ? IMM_PURPOSE_LDR_SX_OFFSET : IMM_PURPOSE_LDR_OFFSET, in_op_size));
+				gen_insn(ARCH_PREFERS_SX(in_op_size) ? INSN_MOVSX : INSN_MOV, in_op_size, x86_unaligned, MOV_WRITES_FLAGS(reg, ARG_ADDRESS_1));
 				gen_one(reg);
 				gen_address_offset();
 			}

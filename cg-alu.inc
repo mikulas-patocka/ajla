@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024 - 2026 Mikulas Patocka
+ * Copyright (C) 2024 - 2027 Mikulas Patocka
  *
  * This file is part of Ajla.
  *
@@ -3220,8 +3220,8 @@ static bool attr_w gen_real_constant(struct codegen_context *ctx, const struct t
 	}
 #endif
 
-	g(gen_pool_address_in_reg(ctx, c, R_SCRATCH_2, &addr_offset));
-	g(gen_memcpy_raw(ctx, R_FRAME, (size_t)slot_r * slot_size, R_SCRATCH_2, addr_offset, t->size, t->align, false, true));
+	g(gen_pool_address(ctx, op_size, c, &addr_reg, &addr_offset));
+	g(gen_memcpy_raw(ctx, R_FRAME, (size_t)slot_r * slot_size, addr_reg, addr_offset, t->size, t->align, false, true));
 	return true;
 }
 
